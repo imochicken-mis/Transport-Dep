@@ -44,7 +44,7 @@
     </button>
     <img src="images/logo.png" alt="Company logo" class="company-logo2">
     <div class="brand">
-      <span class="brand-name">Vehicle Monitoring System</span>
+      <span class="brand-name">Transport Department</span>
       <span class="brand-subtitle">Imo Chicken & Agro (Pvt) Ltd</span>
     </div>
     <nav class="nav">
@@ -105,56 +105,190 @@
 
       <!-- 0. KPI ANALYSIS SECTION (New) -->
       <div id="dash-kpi-section">
-        <div class="dashboard-top-row">
+        <div class="dashboard-top-row" id="kpiMainHeader" style="align-items: flex-start; flex-wrap: wrap;">
           <div class="view-head">
-            <h1>KPI Analysis</h1>
+            <h1>KPI Analysis Dashboard</h1>
             <p class="sub">Key Performance Indicators for the fleet.</p>
           </div>
+          
+          <!-- ✅ KPI Filters -->
+          <div class="kpi-filters-wrap">
+            <!-- 1. Year -->
+            <select id="kpiFilterYear" class="kpi-filter-select" onchange="renderKpiDashboard_()">
+              <!-- JS එකෙන් අවුරුදු ඔටෝමැටික් එයි -->
+            </select>
+            
+            <!-- 2. Month -->
+            <select id="kpiFilterMonth" class="kpi-filter-select" onchange="renderKpiDashboard_()">
+              <option value="0">January</option><option value="1">February</option>
+              <option value="2">March</option><option value="3">April</option>
+              <option value="4">May</option><option value="5">June</option>
+              <option value="6">July</option><option value="7">August</option>
+              <option value="8">September</option><option value="9">October</option>
+              <option value="10">November</option><option value="11">December</option>
+            </select>
+
+            <!-- 3. KPI Names (Multi-Select) -->
+            <div class="kpi-multi-select" id="kpiFilterNameWrap">
+              <div class="kpi-ms-display" onclick="toggleKpiDropdown('kpiFilterNameWrap')">
+                <span id="kpiFilterNameText">All KPIs</span>
+                <span>▾</span>
+              </div>
+              <div class="kpi-ms-dropdown">
+                <label class="kpi-ms-item"><input type="checkbox" value="kpi1" checked onchange="updateKpiMultiSelect('kpiFilterNameWrap')"> Trips Completion Rate</label>
+                <label class="kpi-ms-item"><input type="checkbox" value="kpi2" checked onchange="updateKpiMultiSelect('kpiFilterNameWrap')"> Trips per Driver</label>
+                <label class="kpi-ms-item"><input type="checkbox" value="kpi3" checked onchange="updateKpiMultiSelect('kpiFilterNameWrap')"> Fuel Efficiency</label>
+              </div>
+            </div>
+
+            <!-- 4. Status (Multi-Select) -->
+            <div class="kpi-multi-select" id="kpiFilterStatusWrap">
+              <div class="kpi-ms-display" onclick="toggleKpiDropdown('kpiFilterStatusWrap')">
+                <span id="kpiFilterStatusText">All Statuses</span>
+                <span>▾</span>
+              </div>
+              <div class="kpi-ms-dropdown">
+                <label class="kpi-ms-item"><input type="checkbox" value="Achieved" checked onchange="updateKpiMultiSelect('kpiFilterStatusWrap')"> ✅ Achieved</label>
+                <label class="kpi-ms-item"><input type="checkbox" value="Not Achieved" checked onchange="updateKpiMultiSelect('kpiFilterStatusWrap')"> ❌ Not Achieved</label>
+                <label class="kpi-ms-item"><input type="checkbox" value="No Data" checked onchange="updateKpiMultiSelect('kpiFilterStatusWrap')"> ⚪ No Data</label>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- KPI Cards (මේවා පස්සේ කාලෙක අපිට දත්ත වලින් පුරවන්න පුළුවන්) -->
-        <div class="stats-row" style="margin-bottom: 24px;">
-          <div class="stat-card" style="border-top: 4px solid #3B82F6;">
-            <div class="stat-icon">-</div>
-            <div class="stat-content">
-              <div class="stat-title">KPI 01</div>
-              <div class="stat-numbers">
-                <span class="stat-total">-</span>
+        <!-- ✅ KPI Loading Skeleton -->
+        <div id="kpiLoadingSkeleton" class="kpi-grid" style="display: flex;">
+          <div class="skeleton-loader" style="height: 380px; border-radius: 16px;"></div>
+          <div class="skeleton-loader" style="height: 380px; border-radius: 16px;"></div>
+          <div class="skeleton-loader" style="height: 380px; border-radius: 16px;"></div> <!-- ✅ 3වෙනි පෙට්ටිය -->
+        </div>
+
+        <!-- ✅ New KPI Cards (මුලින්ම හංගලා තියෙන්නේ) -->
+        <div id="kpiCardsContainer" class="kpi-grid" style="display: none;">
+          <!-- KPI 1: Trips Completion Rate -->
+          <div class="kpi-card-pro" onclick="openKpiDetail_('kpi1', 'KPI 01: Trips Completion Rate')" style="cursor: pointer;">
+            <div class="kpi-top-row">
+              <span class="kpi-icon">🚚</span>
+              <div class="kpi-toggle"></div>
+            </div>
+            <div class="kpi-label-number">KPI 01</div> <!-- ✅ අලුතෙන් එකතු කළා -->
+            <div class="kpi-title-pro">TRIPS COMPLETION RATE</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value-pro" id="kpi1-value">0.00</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <div class="kpi-badge-row">
+              <div class="kpi-badge-standard">STANDARD: <span>95.00%</span></div> <!-- ✅ 95% කළා -->
+              <div class="kpi-status-badge" id="kpi1-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
+            </div>
+            <div class="kpi-progress-line"></div>
+            <div class="kpi-donut-wrap">
+              <div class="kpi-donut">
+                <svg viewBox="0 0 120 120">
+                  <circle class="bg-circle" cx="60" cy="60" r="50"></circle>
+                  <circle class="progress-circle" id="kpi1-donut" cx="60" cy="60" r="50"></circle>
+                </svg>
+                <div class="kpi-donut-text">
+                  <div class="kpi-donut-value" id="kpi1-days">0</div>
+                  <div class="kpi-donut-label">Trips</div>
+                </div>
               </div>
             </div>
           </div>
-          <div class="stat-card" style="border-top: 4px solid #F59E0B;">
-            <div class="stat-icon">-</div>
-            <div class="stat-content">
-              <div class="stat-title">KPI 02</div>
-              <div class="stat-numbers">
-                <span class="stat-total">-</span>
+
+          <!-- KPI 2: Trips per Driver -->
+          <div class="kpi-card-pro" onclick="openKpiDetail_('kpi2', 'KPI 02: Trips per Driver')" style="cursor: pointer;">
+            <div class="kpi-top-row">
+              <span class="kpi-icon">🧑‍✈️</span>
+              <div class="kpi-toggle"></div>
+            </div>
+            <div class="kpi-label-number">KPI 02</div> <!-- ✅ අලුතෙන් එකතු කළා -->
+            <div class="kpi-title-pro">TRIPS PER DRIVER</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value-pro" id="kpi2-value">0.00</span>
+              <span class="kpi-unit">Trips</span>
+            </div>
+            <div class="kpi-badge-row">
+              <div class="kpi-badge-standard">STANDARD: <span>5.00</span></div>
+              <div class="kpi-status-badge" id="kpi2-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
+            </div>
+            <div class="kpi-progress-line"></div>
+            <div class="kpi-donut-wrap">
+              <div class="kpi-donut">
+                <svg viewBox="0 0 120 120">
+                  <circle class="bg-circle" cx="60" cy="60" r="50"></circle>
+                  <circle class="progress-circle" id="kpi2-donut" cx="60" cy="60" r="50"></circle>
+                </svg>
+                <div class="kpi-donut-text">
+                  <div class="kpi-donut-value" id="kpi2-drivers">0</div>
+                  <div class="kpi-donut-label">Drivers</div>
+                </div>
               </div>
             </div>
           </div>
-          <div class="stat-card" style="border-top: 4px solid #EF4444;">
-            <div class="stat-icon">-</div>
-            <div class="stat-content">
-              <div class="stat-title">KPI 03</div>
-              <div class="stat-numbers">
-                <span class="stat-total">-</span>
-              </div>
+
+          <!-- KPI 3: Fuel Efficiency -->
+          <div class="kpi-card-pro" onclick="openKpiDetail_('kpi3', 'KPI 03: Fuel Efficiency')" style="cursor: pointer;">
+            <div class="kpi-top-row">
+              <span class="kpi-icon">⛽</span>
+              <div class="kpi-toggle"></div>
             </div>
-          </div>
-          <div class="stat-card" style="border-top: 4px solid #10B981;">
-            <div class="stat-icon">-</div>
-            <div class="stat-content">
-              <div class="stat-title">KPI 04</div>
-              <div class="stat-numbers">
-                <span class="stat-total">-</span>
+            <div class="kpi-label-number">KPI 03</div>
+            <div class="kpi-title-pro">FUEL EFFICIENCY</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value-pro" id="kpi3-value">0.00</span>
+              <span class="kpi-unit">Km/L</span>
+            </div>
+            <div class="kpi-badge-row">
+              <div class="kpi-badge-standard">STANDARD: <span>10.00</span></div>
+              <div class="kpi-status-badge" id="kpi3-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
+            </div>
+            <div class="kpi-progress-line"></div>
+            <div class="kpi-donut-wrap">
+              <div class="kpi-donut">
+                <svg viewBox="0 0 120 120">
+                  <circle class="bg-circle" cx="60" cy="60" r="50"></circle>
+                  <circle class="progress-circle" id="kpi3-donut" cx="60" cy="60" r="50"></circle>
+                </svg>
+                <div class="kpi-donut-text">
+                  <div class="kpi-donut-value" id="kpi3-km">0</div>
+                  <div class="kpi-donut-label">Total Km</div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- මෙතනට පස්සේ කාලෙක අපි KPI Charts දාමු -->
-        <div class="panel" style="padding: 40px; text-align: center; color: var(--muted);">
-          <h2 style="font-size: 18px; margin-bottom: 10px;">📈 More KPI Charts Coming Soon!</h2>
+        <!-- ✅ KPI Charts Grid (3 Charts) -->
+        <div class="kpi-charts-grid" id="kpiChartsGrid">
+          <!-- JS එකෙන් Charts ටික මෙතනට එයි -->
+        </div>
+
+        <!-- ✅ KPI Individual Detail View (මුලින්ම හංගලා තියෙන්නේ) -->
+        <div id="kpi-detail-view" style="display: none;">
+          <!-- Detail Header -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <div style="display:flex; align-items:center; gap: 15px;">
+              <button class="btn" onclick="closeKpiDetail()" style="background:var(--navy-2); color:white; border-radius:50%; width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; font-size:16px;">←</button>
+              <h1 id="kpiDetailTitle" style="font-size: 30px; color: var(--text); margin: 0;">KPI 01: Trips Completion Rate</h1>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <select id="kpiDetailYear" class="kpi-filter-select" onchange="renderKpiDetailData_()"></select>
+              <select id="kpiDetailMonth" class="kpi-filter-select" onchange="renderKpiDetailData_()">
+                <option value="0">January</option><option value="1">February</option>
+                <option value="2">March</option><option value="3">April</option>
+                <option value="4">May</option><option value="5">June</option>
+                <option value="6">July</option><option value="7">August</option>
+                <option value="8">September</option><option value="9">October</option>
+                <option value="10">November</option><option value="11">December</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Detail Content (Charts / Tables) -->
+          <div class="panel" style="padding: 20px; min-height: 400px;" id="kpiDetailContent">
+            <!-- දත්ත මෙතනට එයි -->
+          </div>
         </div>
       </div>
 
@@ -262,7 +396,7 @@
             <input type="text" id="vehicleLookupInput" placeholder="Type or click to select a vehicle no…" autocomplete="off">
             <div class="combobox-dropdown" id="vehicleLookupDropdown"></div>
           </div>
-          <img id="vehicleLookupImage" class="vehicle-lookup-image" style="display:none;">
+          <div id="vehiclePhotos" class="vehicle-photos"></div>
         </div>
         <div id="vehicleLookupResults">
             <div class="lookup-grid">
@@ -369,26 +503,19 @@
 
     <!-- WORKSHOP JOB CARDS (KANBAN) -->
     <section class="view" id="view-jobcards">
-      <div class="view-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div class="view-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
         <div>
           <h1>Workshop Jobs</h1>
           <p class="sub">Manage repair and service requests between departments.</p>
         </div>
-        <div style="display:flex; gap:10px; align-items:center;">
-  <button class="btn btn-amber" onclick="openJobNotifModal()" style="position:relative; background:#F2A65A; color:#fff;">
-    🔔 Job Notifications
-    <span id="jobNotifBadge" style="position:absolute; top:-8px; right:-8px; background:#EF4444; color:white; border-radius:50%; padding:2px 6px; font-size:11px; font-weight:bold; display:none;">0</span>
-  </button>
-  <button class="btn btn-primary" onclick="openForm('jobcards')">+ New Job Request</button>
-</div>
-      </div>
-
-      <!-- ✅ අලුත් Report Filter එක -->
-      <div class="job-report-filter">
-        <span class="filter-title">📊 Completed Jobs Report:</span>
-        <label>From <input type="date" id="jobReportFrom"></label>
-        <label>To <input type="date" id="jobReportTo"></label>
-        <button class="btn btn-amber" onclick="printCompletedJobsReport()">🖨️ Print Report</button>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <button class="btn btn-amber" onclick="openJobNotifModal()" style="position:relative; background:#F2A65A; color:#fff;">
+            🔔 Job Notifications
+            <span id="jobNotifBadge" style="position:absolute; top:-8px; right:-8px; background:#EF4444; color:white; border-radius:50%; padding:2px 6px; font-size:11px; font-weight:bold; display:none;">0</span>
+          </button>
+          <button class="btn btn-amber" onclick="openJobReportModal()">📥 Report</button>
+          <button class="btn btn-primary" onclick="openForm('jobcards')">+ New Job Request</button>
+        </div>
       </div>
 
       <div class="kanban-board" id="kanbanBoard">
@@ -403,19 +530,14 @@
           <h1>Attendance Marking</h1>
           <p class="sub">Mark daily attendance for Transport and Automobile departments.</p>
         </div>
-        <div class="date-nav-group">
-          <button class="date-nav-btn" id="prevDateBtn" title="Previous Day">◀</button>
-          <input type="date" id="attendanceDate" style="padding:8px 12px; border:1px solid #dbe4ff; border-radius:8px; font-size:14px; font-weight:bold; color:var(--navy);">
-          <button class="date-nav-btn" id="nextDateBtn" title="Next Day">▶</button>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <button class="btn btn-amber" onclick="openAttReportModal()">📥 Report</button>
+          <div class="date-nav-group">
+            <button class="date-nav-btn" id="prevDateBtn" title="Previous Day">◀</button>
+            <input type="date" id="attendanceDate" style="padding:8px 12px; border:1px solid #dbe4ff; border-radius:8px; font-size:14px; font-weight:bold; color:var(--navy);">
+            <button class="date-nav-btn" id="nextDateBtn" title="Next Day">▶</button>
+          </div>
         </div>
-      </div>
-
-      <!-- ✅ අලුත් Attendance Report Filter එක -->
-      <div class="job-report-filter" style="margin-bottom: 16px;">
-        <span class="filter-title" id="attReportTitle">📊 Transport Dept Report:</span>
-        <label>From <input type="date" id="attReportFrom"></label>
-        <label>To <input type="date" id="attReportTo"></label>
-        <button class="btn btn-amber" onclick="printAttendanceReport()">🖨️ Print Report</button>
       </div>
 
       <div class="dash-tabs" id="attendanceDeptTabs">
@@ -466,6 +588,30 @@
       </div>
     </section>
   </main>
+</div>
+
+<!-- Vehicle images manager (Vehicle Master → Images button) -->
+<div class="modal-backdrop" id="vehicleImagesBackdrop">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <h3 id="vehicleImagesTitle">Vehicle Images</h3>
+      <button class="modal-close" id="vehicleImagesCloseBtn" type="button">✕</button>
+    </div>
+    <div class="modal-body" style="display:block;">
+      <p class="hint" style="margin:0 0 12px;">Up to 3 photos per vehicle. They appear in Individual Analysis.</p>
+      <div id="vehicleImageSlots" class="vimg-slots"></div>
+      <input type="file" id="vehicleImageFile" accept="image/*" hidden>
+    </div>
+  </div>
+</div>
+
+<!-- Photo lightbox (Individual Analysis) -->
+<div class="lightbox" id="photoLightbox">
+  <button class="lightbox-close" id="lightboxClose" type="button" title="Close (Esc)">✕</button>
+  <button class="lightbox-nav lightbox-prev" id="lightboxPrev" type="button" title="Previous">‹</button>
+  <img id="lightboxImg" alt="Vehicle photo">
+  <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" title="Next">›</button>
+  <div class="lightbox-count" id="lightboxCount"></div>
 </div>
 
 <!-- Reusable modal for add/edit forms -->
@@ -604,6 +750,150 @@
       </label>
 
       <button class="btn btn-primary" id="submitAcceptJobBtn" style="margin-top: 20px;">Accept & Send to Pending</button>
+    </div>
+  </div>
+</div>
+
+<!-- Trip Report Modal -->
+<div class="modal-backdrop" id="tripReportModal">
+  <div class="modal" style="max-width: 450px;">
+    <div class="modal-head">
+      <h3>📄 Download Trip Report</h3>
+      <button class="modal-close" onclick="document.getElementById('tripReportModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>From Date</span>
+        <input type="date" id="tripReportFromDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>To Date</span>
+        <input type="date" id="tripReportToDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>Driver</span>
+        <select id="tripReportDriver">
+          <option value="All">All Drivers</option>
+        </select>
+      </label>
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button type="button" class="btn btn-primary" onclick="generateTripReport_('excel')" style="flex: 1;">Download Excel</button>
+        <button type="button" class="btn btn-amber" onclick="generateTripReport_('pdf')" style="flex: 1;">Download PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Workshop Jobs Report Modal -->
+<div class="modal-backdrop" id="jobReportModal">
+  <div class="modal" style="max-width: 450px;">
+    <div class="modal-head">
+      <h3>📄 Download Workshop Jobs Report</h3>
+      <button class="modal-close" onclick="document.getElementById('jobReportModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>From Date</span>
+        <input type="date" id="jobReportFromDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>To Date</span>
+        <input type="date" id="jobReportToDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>Status</span>
+        <select id="jobReportStatus">
+          <option value="All">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </label>
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button type="button" class="btn btn-primary" onclick="generateJobReport_('excel')" style="flex: 1;">Download Excel</button>
+        <button type="button" class="btn btn-amber" onclick="generateJobReport_('pdf')" style="flex: 1;">Download PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Report Modal -->
+<div class="modal-backdrop" id="attReportModal">
+  <div class="modal" style="max-width: 450px;">
+    <div class="modal-head">
+      <h3>📄 Download Attendance Report</h3>
+      <button class="modal-close" onclick="document.getElementById('attReportModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>From Date</span>
+        <input type="date" id="attRepFromDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>To Date</span>
+        <input type="date" id="attRepToDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>Status</span>
+        <select id="attRepStatus">
+          <option value="All">All Status</option>
+          <option value="Present">Present</option>
+          <option value="Absent">Absent</option>
+          <option value="Half Day">Half Day</option>
+          <option value="Leave">Leave</option>
+        </select>
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>Employee</span>
+        <select id="attRepEmployee">
+          <option value="All">All Employees</option>
+          <!-- ඩ්‍රයිවර්ස්ලා මෙතනට එයි -->
+        </select>
+      </label>
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button type="button" class="btn btn-primary" onclick="generateAttendanceReport_('excel')" style="flex: 1;">Download Excel</button>
+        <button type="button" class="btn btn-amber" onclick="generateAttendanceReport_('pdf')" style="flex: 1;">Download PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Generic Report Modal (Fuel, Lubricant, Maintenance, Accident) -->
+<div class="modal-backdrop" id="genericReportModal">
+  <div class="modal" style="max-width: 450px;">
+    <div class="modal-head">
+      <h3 id="genericReportTitle">📄 Download Report</h3>
+      <button class="modal-close" onclick="document.getElementById('genericReportModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>From Date</span>
+        <input type="date" id="genRepFromDate">
+      </label>
+      <label class="field" style="margin-top: 10px;">
+        <span>To Date</span>
+        <input type="date" id="genRepToDate">
+      </label>
+
+      <!-- ✅ අලුත් Dropdowns (Drivers/Mechanics වලට විතරක් පේන්න) -->
+      <div id="genRepEmpFilters" style="display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+        <label class="field">
+          <span>Position</span>
+          <select id="genRepPosition">
+            <option value="All">All Positions</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select id="genRepStatus">
+            <option value="All">All Status</option>
+          </select>
+        </label>
+      </div>
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button type="button" class="btn btn-primary" onclick="generateGenericReport_('excel')" style="flex: 1;">Download Excel</button>
+        <button type="button" class="btn btn-amber" onclick="generateGenericReport_('pdf')" style="flex: 1;">Download PDF</button>
+      </div>
     </div>
   </div>
 </div>
