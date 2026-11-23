@@ -272,17 +272,7 @@
               <button class="btn" onclick="closeKpiDetail()" style="background:var(--navy-2); color:white; border-radius:50%; width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; font-size:16px;">←</button>
               <h1 id="kpiDetailTitle" style="font-size: 30px; color: var(--text); margin: 0;">KPI 01: Trips Completion Rate</h1>
             </div>
-            <div style="display:flex; gap:10px;">
-              <select id="kpiDetailYear" class="kpi-filter-select" onchange="renderKpiDetailData_()"></select>
-              <select id="kpiDetailMonth" class="kpi-filter-select" onchange="renderKpiDetailData_()">
-                <option value="0">January</option><option value="1">February</option>
-                <option value="2">March</option><option value="3">April</option>
-                <option value="4">May</option><option value="5">June</option>
-                <option value="6">July</option><option value="7">August</option>
-                <option value="8">September</option><option value="9">October</option>
-                <option value="10">November</option><option value="11">December</option>
-              </select>
-            </div>
+
           </div>
 
           <!-- Detail Content (Charts / Tables) -->
@@ -588,6 +578,17 @@
       </div>
     </section>
   </main>
+</div>
+
+<!-- KPI Builder / manager (admin) -->
+<div class="modal-backdrop" id="kpiBuilderBackdrop">
+  <div class="modal kpi-builder-modal">
+    <div class="modal-head">
+      <h3 id="kpiBuilderTitle">Manage KPIs</h3>
+      <button class="modal-close" id="kpiBuilderClose" type="button">✕</button>
+    </div>
+    <div class="modal-body" id="kpiBuilderBody" style="display:block; overflow-y:auto;"></div>
+  </div>
 </div>
 
 <!-- Vehicle images manager (Vehicle Master → Images button) -->

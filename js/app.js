@@ -339,15 +339,27 @@ const MODULES = {
     idField: "ID",
     fields: [
       { key: "ID", label: "ID", auto: true },
-      { key: "KPI Name", label: "KPI Name", type: "text", required: true },
-      { key: "Criteria", label: "What Criteria? (How should it be measured?)", type: "textarea", required: true },
-      { key: "Data Sources", label: "Which Reports/Sheets Should We Take Data From?", type: "textarea", required: true },
+      { key: "KPI Name", label: "KPI Name", type: "text", required: true, placeholder: "e.g. On-Time Delivery Rate" },
+      { key: "Purpose", label: "Purpose", type: "textarea", required: true, rows: 3,
+        placeholder: "What does this KPI measure, and what decision or improvement will it support?" },
+      { key: "Formula", label: "Formula", type: "textarea", required: true, rows: 3,
+        placeholder: "e.g. (On-time trips ÷ Total trips) × 100",
+        hint: "Explain how the value is calculated. Add the target or standard if you have one." },
+      { key: "Data Sources", label: "Data Sources", type: "sources", required: true,
+        hint: "Select every system tab the formula takes its data from." },
       { key: "Requested By", label: "Requested By", auto: true },
       { key: "Date", label: "Requested Date", type: "date", auto: true },
       { key: "Status", label: "Status", auto: true },
     ],
   },
 };
+
+// System tabs a requested KPI can take its data from
+const KPI_SOURCE_TABS_ = [
+  "Vehicle Master", "Drivers", "Mechanics", "Fuel Management", "Lubricant Management",
+  "Service Records", "Repair Records", "License", "Insurance", "Accident Recorder",
+  "Vehicle Booking", "Trip Information", "Job Request", "Workshop Jobs", "Attendance",
+];
 
 // ===================================================================
 // 3. AUTO-MANAGED TIMESTAMP FIELDS
@@ -480,6 +492,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const target = btn.dataset.target;
         if (target === "kpi") {
           kpiSection.style.display = "block";
+          if (!currentKpiDetailId_ && typeof resetKpiFiltersToCurrent_ === "function") {
+            resetKpiFiltersToCurrent_();
+            if (typeof renderKpiDashboard_ === "function" && cache.TripInfo) renderKpiDashboard_();
+          }
         } else if (target === "fleet") {
           fleetSection.style.display = "block";
         } else if (target === "vehicle") {
@@ -489,6 +505,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// KPI Analysis filters always start on the current year + month whenever the dashboard is (re)loaded
+function resetKpiFiltersToCurrent_() {
+  const y = document.getElementById("kpiFilterYear");
+  const m = document.getElementById("kpiFilterMonth");
+  const now = new Date(); const cy = String(now.getFullYear());
+  if (y) {
+    if (!Array.from(y.options).some((o) => o.value === cy)) y.add(new Option(cy, cy), 0);
+    y.value = cy;
+  }
+  if (m) m.value = String(now.getMonth());
+}
 
 function showView(key) {
   navItems.forEach((b) => b.classList.toggle("active", b.dataset.view === key));
@@ -511,9 +539,10 @@ function showView(key) {
 
   if (key === "dashboard") {
     if (!dashboardLoaded_) {
-      loadDashboard(); 
+      loadDashboard();
     } else {
-      renderDashboardDOM_(); 
+      if (!currentKpiDetailId_) resetKpiFiltersToCurrent_();
+      renderDashboardDOM_();
     }
     return;
   }
@@ -938,6 +967,8 @@ async function openForm(key, existing) {
   const mod = MODULES[key];
   const singularName = mod.singular || mod.title.slice(0, -1);
   modalTitle.textContent = existing ? `Edit ${singularName}` : `Add ${singularName}`;
+  const modalBox = modalBackdrop.querySelector(".modal");
+  if (modalBox) modalBox.style.maxWidth = key === "kpiReq" ? "640px" : "";
 
   if (mod.defaultDept) modalForm.dataset.defaultDept = mod.defaultDept;
   else delete modalForm.dataset.defaultDept;
@@ -956,8 +987,17 @@ async function openForm(key, existing) {
           const dateVal = val || (!existing ? todayISO_() : "");
           return `<label class="field"><span>${f.label}</span><input type="date" name="${f.key}" value="${dateVal}" ${f.required ? "required" : ""}></label>`;
         }
+        if (f.type === "sources") {
+          const picked = String(val || "").split(",").map((s) => s.trim()).filter(Boolean);
+          const other = picked.filter((s) => !KPI_SOURCE_TABS_.includes(s)).join(", ");
+          return `<div class="field kpi-src-field"><span>${f.label}${f.required ? " *" : ""}</span>
+            ${f.hint ? `<small class="field-hint">${f.hint}</small>` : ""}
+            <div class="kpi-src-grid">${KPI_SOURCE_TABS_.map((t) => `<label class="kpi-src-chip"><input type="checkbox" name="__src" value="${t}" ${picked.includes(t) ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
+            <input type="text" name="__srcOther" value="${other}" placeholder="Other source (optional): type it here" class="kpi-src-other">
+          </div>`;
+        }
         if (f.type === "textarea") {
-  return `<label class="field"><span>${f.label}</span><textarea name="${f.key}" rows="8" style="padding:12px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:var(--body); resize:vertical;" ${f.required ? "required" : ""}>${val}</textarea></label>`;
+  return `<label class="field"><span>${f.label}${f.required && f.rows ? " *" : ""}</span>${f.hint ? `<small class="field-hint">${f.hint}</small>` : ""}<textarea name="${f.key}" rows="${f.rows || 8}" ${f.placeholder ? `placeholder="${f.placeholder}"` : ""} style="padding:12px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:var(--body); resize:vertical;" ${f.required ? "required" : ""}>${val}</textarea></label>`;
 }
         if (f.type === "time") {
           return `<label class="field"><span>${f.label}</span><input type="time" name="${f.key}" value="${val}" ${f.required ? "required" : ""}></label>`;
@@ -975,11 +1015,16 @@ async function openForm(key, existing) {
           </label>`;
         }
 
-        return `<label class="field"><span>${f.label}</span>
-          <input name="${f.key}" value="${val}" ${f.required ? "required" : ""} ${f.readonly ? "readonly style='background:#f0f0f0; cursor:not-allowed;'" : ""}>
+        return `<label class="field"><span>${f.label}${f.required && f.placeholder ? " *" : ""}</span>${f.hint ? `<small class="field-hint">${f.hint}</small>` : ""}
+          <input name="${f.key}" value="${val}" ${f.placeholder ? `placeholder="${f.placeholder}"` : ""} ${f.required ? "required" : ""} ${f.readonly ? "readonly style='background:#f0f0f0; cursor:not-allowed;'" : ""}>
         </label>`;
       }).join("") +
-    `<button class="btn btn-primary" type="submit" id="modalSubmitBtn">${existing ? "Save changes" : "Add"}</button>`;
+    `<button class="btn btn-primary" type="submit" id="modalSubmitBtn">${key === "kpiReq" ? "Submit Request" : (existing ? "Save changes" : "Add")}</button>`;
+
+  if (key === "kpiReq") {
+    modalTitle.textContent = "Request a New KPI";
+    modalForm.insertAdjacentHTML("afterbegin", `<p class="form-intro">Tell us what you would like to measure. The MIS team will review your request and get back to you.</p>`);
+  }
 
   if (existing) modalForm.dataset.id = existing[mod.idField];
   else delete modalForm.dataset.id;
@@ -1225,11 +1270,47 @@ async function setupBookingAvailabilityLogic_(existing) {
   };
 
   [fromDateInput, fromTimeInput, toDateInput, toTimeInput, typeSelect].forEach(input => {
-    input.addEventListener("change", refreshDropdowns);
-    input.addEventListener("input", refreshDropdowns);
+    input.addEventListener("change", () => { refreshDropdowns(); showExpiryNote(); });
+    input.addEventListener("input", () => { refreshDropdowns(); showExpiryNote(); });
   });
 
+  // ---- License / Insurance expiry note (shown only when expiring within 10 days or already expired) ----
+  const fieldLabel = vehicleSelect.closest("label");
+  let expiryNote = null;
+  const showExpiryNote = async () => {
+    const vNo = String(vehicleSelect.value || "").trim();
+    if (expiryNote) { expiryNote.remove(); expiryNote = null; }
+    if (!vNo || !fieldLabel) return;
+    if (!cache.License) try { cache.License = await Api.list("License"); } catch (e) { cache.License = []; }
+    if (!cache.Insurance) try { cache.Insurance = await Api.list("Insurance"); } catch (e) { cache.Insurance = []; }
+    if (String(vehicleSelect.value || "").trim() !== vNo) return; // selection changed while loading
+
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const daysLeftFor = (rows) => {
+      let latest = null;
+      rows.forEach((r) => { if (String(r.VehicleID || "").trim().toUpperCase() === vNo.toUpperCase() && r.ToDate) latest = r; });
+      if (!latest) return null;
+      const d = new Date(latest.ToDate); d.setHours(0, 0, 0, 0);
+      return isNaN(d) ? null : { days: Math.round((d - today) / 86400000), date: String(latest.ToDate).split("T")[0] };
+    };
+    const describe = (label, info) => {
+      if (!info || info.days > 10) return null;
+      if (info.days < 0) return { text: `${label} expired ${Math.abs(info.days)} day${Math.abs(info.days) === 1 ? "" : "s"} ago (${info.date})`, level: "expired" };
+      if (info.days === 0) return { text: `${label} expires today (${info.date})`, level: "expired" };
+      return { text: `${label} expires in ${info.days} day${info.days === 1 ? "" : "s"} (${info.date})`, level: "warning" };
+    };
+    const items = [describe("License", daysLeftFor(cache.License || [])), describe("Insurance", daysLeftFor(cache.Insurance || []))].filter(Boolean);
+    if (!items.length) return;
+
+    expiryNote = document.createElement("div");
+    expiryNote.className = "vehicle-expiry-note" + (items.some(i => i.level === "expired") ? " expired" : "");
+    expiryNote.innerHTML = `<b>⚠️ Heads up for ${vNo}</b>` + items.map(i => `<div>${i.text}</div>`).join("");
+    fieldLabel.insertAdjacentElement("afterend", expiryNote);
+  };
+  vehicleSelect.addEventListener("change", showExpiryNote);
+
   refreshDropdowns();
+  showExpiryNote();
 }
 
 function closeForm() { modalBackdrop.classList.remove("open"); modalForm.reset(); }
@@ -1272,6 +1353,20 @@ modalForm?.addEventListener("submit", async (e) => {
   const mod = MODULES[activeModuleKey];
   const formData = new FormData(modalForm);
   const data = Object.fromEntries(formData.entries());
+
+  // KPI request: Data Sources = ticked system tabs (+ optional "other" text)
+  if (activeModuleKey === "kpiReq") {
+    const sources = formData.getAll("__src");
+    const other = String(formData.get("__srcOther") || "").trim();
+    if (other) sources.push(other);
+    delete data["__src"]; delete data["__srcOther"];
+    if (!sources.length) {
+      alert("Please select at least one data source (system tab).");
+      submitBtn.disabled = false; submitBtn.textContent = originalText;
+      return;
+    }
+    data["Data Sources"] = sources.join(", ");
+  }
 
   mod.fields.filter(f => f.type === "checkbox").forEach(f => { data[f.key] = formData.has(f.key) ? "Yes" : "No"; });
   const computedField = mod.fields.find((f) => f.computedFrom);
@@ -1473,6 +1568,23 @@ function injectKpiRequestCard_() {
   btn.addEventListener("mouseenter", () => { btn.style.background = "#1d4ed8"; btn.style.transform = "translateY(-1px)"; });
   btn.addEventListener("mouseleave", () => { btn.style.background = "#2563eb"; btn.style.transform = ""; });
 
+  // Admins also get a "Manage KPIs" button (create / retire / delete custom KPIs)
+  // The header keeps its layout; the admin button sits right under "Request a New KPI".
+  if (isKpiAdmin_() && !document.getElementById("kpi-manage-btn")) {
+    const mb = document.createElement("button");
+    mb.id = "kpi-manage-btn"; mb.type = "button"; mb.textContent = "⚙ Manage KPIs";
+    mb.style.cssText = btn.style.cssText.replace(/background:[^;]+;/, "background: #0f766e;").replace(/margin-left:[^;]+;/, "").replace(/align-self:[^;]+;/, "");
+    mb.addEventListener("click", openKpiManager_);
+    const stack = document.createElement("div");
+    stack.id = "kpi-header-actions";
+    stack.style.cssText = "margin-left:auto; align-self:flex-start; display:flex; flex-direction:column; align-items:flex-end; gap:8px; order:2;";
+    btn.style.marginLeft = "0";
+    stack.appendChild(btn);
+    stack.appendChild(mb);
+    header.appendChild(stack);
+    return;
+  }
+
   header.appendChild(btn);
 }
 
@@ -1483,6 +1595,8 @@ function injectKpiRequestCard_() {
 
 // Count Achieved / Not Achieved / No Data days (month start → today, Sundays excluded)
 function kpiDayCounts_(kpiId, year, month) {
+  const customDef = kpiDefById_(kpiId);
+  if (customDef) return kpiCustomDayCounts_(customDef, year, month);
   const y = Number(year), m = Number(month);
   const now = new Date();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
@@ -1604,18 +1718,20 @@ function kpiMonthValues_(year, month) {
   (cache.FuelLogs || []).forEach(f => { if (isMatch(f.Date) && pVeh.includes(String(f.VehicleID || "").trim().toUpperCase())) fuel += Number(f.Liters) || 0; });
   const kpi3 = fuel > 0 ? km / fuel : 0;
 
-  return { kpi1, kpi2, kpi3 };
+  const out = { kpi1, kpi2, kpi3 };
+  kpiCustomDefs_.forEach((d) => { out[d.id] = kpiEvalDef_(d, { year, month }).value; });
+  return out;
 }
 
 // Text written to the sheet: KPI 01 is a percentage ("95.00%"), others plain numbers
 function kpiValueStr_(kpiId, val) {
-  return kpiId === "kpi1" ? val.toFixed(2) + "%" : val.toFixed(2);
+  return kpiIsPercent_(kpiId) ? val.toFixed(2) + "%" : val.toFixed(2);
 }
 // Number behind a sheet value (Sheets turns "95.00%" into 0.95 → ×100 for KPI 01)
 function kpiStoredNum_(kpiId, v) {
   if (v === "" || v === undefined || v === null) return NaN;
   if (typeof v === "string") return parseFloat(v.replace("%", ""));
-  return kpiId === "kpi1" ? v * 100 : v;
+  return kpiIsPercent_(kpiId) ? v * 100 : v;
 }
 
 function kpiCardOf_(kpiId) {
@@ -1711,6 +1827,7 @@ function setKpiCardState_(card, status) {
 // 9. DASHBOARD
 // ===================================================================
 async function loadDashboard() {
+  resetKpiFiltersToCurrent_();
   const gaugeRow = document.getElementById("gaugeRow");
   if (gaugeRow) gaugeRow.innerHTML = `<div class="hint">Loading fleet summary…</div>`;
   applyDashboardTabPermissions_();
@@ -1740,6 +1857,7 @@ async function loadDashboard() {
   results.forEach((res, i) => {
     cache[requests[i].key] = res.status === 'fulfilled' ? res.value : [];
   });
+  await loadKpiDefs_(); // custom KPIs created in the KPI Builder (+ the sheets they read)
 
   try {
     // ✅ දැන් data ඔක්කොම ready → KPI render කරන්න
@@ -1823,58 +1941,168 @@ function getSelectedKpiValues_(id) {
 let currentKpiDetailId_ = null;
 let kpiChartView_ = "daily";
 
-function openKpiDetail_(kpiId, titleText) {
+// ==========================================
+// KPI DETAIL OPEN & CLOSE (With New UI)
+// ==========================================
+// Period shown in the individual KPI view. Opening a KPI from the dashboard always starts on the
+// CURRENT month; moving between KPIs with the ⬅ ➡ arrows keeps the period the user picked.
+let kpiDetailPeriod_ = { year: String(new Date().getFullYear()), month: String(new Date().getMonth()) };
+
+function openKpiDetail_(kpiId, titleText, keepPeriod) {
   currentKpiDetailId_ = kpiId;
+  if (!keepPeriod) {
+    kpiDetailPeriod_ = { year: String(new Date().getFullYear()), month: String(new Date().getMonth()) };
+    // drop the previous view so its old Year/Month selects cannot override the current month
+    const oldContent = document.getElementById("kpiDetailContent");
+    if (oldContent) oldContent.innerHTML = "";
+  }
   
-  // Main KPI Cards හංගන්න
+  // Dashboard cards හංගනවා
   const kpiCards = document.getElementById("kpiCardsContainer");
   if (kpiCards) kpiCards.style.setProperty("display", "none", "important");
   
-  // Main Header එක හංගන්න
   const mainHeader = document.getElementById("kpiMainHeader");
   if (mainHeader) mainHeader.style.setProperty("display", "none", "important");
   
-  // ✅ අලුත් Charts 3 ටික හංගන්න (මෙතන තමයි ප්‍රශ්නය තිබ්බේ)
   const chartsGrid = document.getElementById("kpiChartsGrid");
   if (chartsGrid) chartsGrid.style.setProperty("display", "none", "important");
   
-  // Detail View එක පෙන්නන්න
+  // Detail view පෙන්නනවා
   const detailView = document.getElementById("kpi-detail-view");
   if (detailView) detailView.style.setProperty("display", "block", "important");
   
-  document.getElementById("kpiDetailTitle").textContent = titleText;
+  // පරණ Title එක හංගනවා
+  const oldTitle = document.getElementById("kpiDetailTitle");
+  if (oldTitle) oldTitle.style.display = "none";
 
-  // Year සහ Month Dropdown එකට අගයන් දෙන්න
-  const mainYear = document.getElementById("kpiFilterYear").value;
-  const mainMonth = document.getElementById("kpiFilterMonth").value;
-  const detYear = document.getElementById("kpiDetailYear");
-  const detMonth = document.getElementById("kpiDetailMonth");
-  
-  detYear.innerHTML = document.getElementById("kpiFilterYear").innerHTML;
-  detYear.value = mainYear;
-  detMonth.value = mainMonth;
-
+  // දත්ත render කරනවා
   renderKpiDetailData_();
+  
+  // ✅ UI එක වෙනස් කරන function එක call කරනවා (පොඩි delay එකක් එක්ක)
+  setTimeout(() => {
+    formatKpiTabRow_();
+  }, 50);
 }
 
 function closeKpiDetail() {
   currentKpiDetailId_ = null;
   
-  // Detail View එක හංගන්න
+  // Detail view හංගනවා
   const detailView = document.getElementById("kpi-detail-view");
   if (detailView) detailView.style.setProperty("display", "none", "important");
   
-  // Main Cards ආයේ පෙන්නන්න
+  // Dashboard cards ආයේ පෙන්නනවා
   const kpiCards = document.getElementById("kpiCardsContainer");
   if (kpiCards) kpiCards.style.setProperty("display", "grid", "important");
   
-  // Main Header එක ආයේ පෙන්නන්න
   const mainHeader = document.getElementById("kpiMainHeader");
   if (mainHeader) mainHeader.style.setProperty("display", "flex", "important"); 
   
-  // ✅ අලුත් Charts 3 ටික ආයේ පෙන්නන්න
   const chartsGrid = document.getElementById("kpiChartsGrid");
   if (chartsGrid) chartsGrid.style.setProperty("display", "grid", "important");
+
+  // අලුතෙන් හදපු Back Button එක සහ Arrows හංගනවා
+  const customBtns = document.getElementById('customKpiHeaderBtns');
+  if (customBtns) customBtns.style.display = 'none';
+  
+  // පරණ දකුණු පැත්තේ Filters ටික ආයේ පෙන්නනවා
+  const oldFilters = document.getElementById('oldKpiFilters');
+  if (oldFilters) oldFilters.style.display = 'flex';
+
+  // පරණ Back button එකක් තියෙනවා නම් ඒක ආයේ පෙන්නනවා
+  document.querySelectorAll('button').forEach(btn => {
+    if (btn.getAttribute('onclick')?.includes('closeKpiDetail') && btn.id !== 'newBackBtn' && btn.id !== 'navPrevBtn' && btn.id !== 'navNextBtn') {
+        btn.style.display = 'flex';
+    }
+  });
+}
+
+// ==========================================
+// KPI HEADER UI FORMATTING
+// ==========================================
+function formatKpiTabRow_() {
+  // 1. උඩම දකුණේ තියෙන Year & Month Filters හංගලා, මතක තියාගන්නවා
+  const yFilter = document.getElementById('kpiFilterYear');
+  const mFilter = document.getElementById('kpiFilterMonth');
+  
+  if (yFilter && mFilter) {
+      let container = yFilter.parentElement;
+      while (container && container !== document.body) {
+          if (container.contains(mFilter)) {
+              container.id = 'oldKpiFilters'; // ආයේ පෙන්නන්න ID එකක් දෙනවා
+              container.style.display = 'none';
+              break;
+          }
+          container = container.parentElement;
+      }
+  }
+
+  // 2. Tabs තියෙන පේළිය හොයාගන්නවා
+  const tabBtn = document.querySelector('.dash-tab-btn');
+  if (!tabBtn) return;
+  const tabRow = tabBtn.parentElement;
+  
+  // keep position:sticky of the tab bar; only make it a positioning context when it is static
+  if (getComputedStyle(tabRow).position === 'static') tabRow.style.position = 'relative';
+  tabRow.style.display = 'flex';
+  tabRow.style.alignItems = 'center';
+  tabRow.style.justifyContent = 'center';
+
+  // 3. පරණ Back button එකක් තියෙනවා නම් ඒක හංගනවා
+  document.querySelectorAll('button').forEach(btn => {
+      if (btn.getAttribute('onclick')?.includes('closeKpiDetail') && btn.id !== 'newBackBtn' && btn.id !== 'navPrevBtn' && btn.id !== 'navNextBtn') {
+          const bt = btn.textContent.trim();
+          if (bt === '⬅' || bt === '←' || btn.innerHTML.includes('arrow')) btn.style.display = 'none';
+      }
+  });
+
+  // 4. අලුත් Buttons Container එකක් හදනවා
+  let customBtns = document.getElementById('customKpiHeaderBtns');
+  if (!customBtns) {
+      customBtns = document.createElement('div');
+      customBtns.id = 'customKpiHeaderBtns';
+      customBtns.style.cssText = 'position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none;';
+      tabRow.appendChild(customBtns);
+  }
+  customBtns.style.display = 'flex';
+
+  // 5. Buttons ටික හදනවා
+  const orderIds = kpiOrderIds_();
+  const isFirst = currentKpiDetailId_ === orderIds[0];
+  const isLast = currentKpiDetailId_ === orderIds[orderIds.length - 1];
+
+  customBtns.innerHTML = `
+      <!-- වම් පැත්තේ Back Button එක -->
+      <button id="newBackBtn" onclick="closeKpiDetail()" style="pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: var(--navy, #00245E); color: #fff; border: none; font-weight: 600; font-size: 13px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s;">
+          <span>⬅</span> Back to Dashboard
+      </button>
+
+      <!-- දකුණු පැත්තේ Next / Prev Arrows -->
+      <div style="pointer-events: auto; display: flex; align-items: center; gap: 8px;">
+          <button id="navPrevBtn" onclick="navigateKpiDirection_('prev')" ${isFirst ? 'disabled' : ''} style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line, #dbe4ff); background: ${isFirst ? '#f8fafc' : '#fff'}; color: ${isFirst ? '#cbd5e1' : 'var(--navy)'}; cursor: ${isFirst ? 'not-allowed' : 'pointer'}; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: 0.2s;">⬅</button>
+          <button id="navNextBtn" onclick="navigateKpiDirection_('next')" ${isLast ? 'disabled' : ''} style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line, #dbe4ff); background: ${isLast ? '#f8fafc' : '#fff'}; color: ${isLast ? '#cbd5e1' : 'var(--navy)'}; cursor: ${isLast ? 'not-allowed' : 'pointer'}; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: 0.2s;">➡</button>
+      </div>
+  `;
+}
+
+// ==========================================
+// KPI NAVIGATION LOGIC
+// ==========================================
+function navigateKpiDirection_(dir) {
+  if (!currentKpiDetailId_) return;
+  const ids = kpiOrderIds_();
+  const at = ids.indexOf(currentKpiDetailId_);
+  const nextId = at === -1 ? null : ids[dir === 'prev' ? at - 1 : at + 1] || null;
+
+  if (nextId) {
+      const titles = {
+          'kpi1': 'KPI 01 — Trips Completion Rate',
+          'kpi2': 'KPI 02 — Trips per Driver',
+          'kpi3': 'KPI 03 — Fuel Efficiency'
+      };
+      kpiCustomDefs_.forEach((d) => { titles[d.id] = `${d.no} — ${d.name}`; });
+      openKpiDetail_(nextId, titles[nextId], true);
+  }
 }
 
 function toggleKpiChartView(view) {
@@ -1897,7 +2125,26 @@ function renderKpiDailyTable_(year, month) {
 
   const standard = currentKpiDetailId_ === "kpi1" ? 95 : (currentKpiDetailId_ === "kpi2" ? 5 : 10);
   const daysInMonth = new Date(year, parseInt(month) + 1, 0).getDate();
-  
+
+  // KPIs created in the KPI Builder: generic daily table (Value A / Value B / Result)
+  const cdef = kpiDefById_(currentKpiDetailId_);
+  if (cdef) {
+    let h = `<tr><th>Date / Metric</th>`;
+    let rA = `<tr><td>Value A</td>`, rB = `<tr><td>Value B</td>`, rR = `<tr><td>Result${cdef.unit ? " (" + cdef.unit + ")" : ""}</td>`;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const wd = new Date(year, parseInt(month), day).getDay();
+      h += `<th class="${wd === 0 || wd === 6 ? "weekend" : ""}">${String(day).padStart(2, "0")}</th>`;
+      const r = kpiEvalDef_(cdef, { year: Number(year), month: Number(month), day });
+      const st = kpiStatusOf_(cdef, r);
+      const cls = st === "No Data" ? "kpi-cell-no-data" : (st === "Achieved" ? "kpi-cell-achieved" : "kpi-cell-not-achieved");
+      rA += `<td>${r.a ? r.a.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "-"}</td>`;
+      rB += `<td>${r.b ? Number(r.b).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "-"}</td>`;
+      rR += `<td class="${cls}">${r.hasData ? r.value.toFixed(2) : "-"}</td>`;
+    }
+    container.innerHTML = `<table class="kpi-daily-table"><thead>${h}</tr></thead><tbody>${rA}</tr>${cdef.formula.b ? rB + "</tr>" : ""}${rR}</tr></tbody></table>`;
+    return;
+  }
+
   let headerHtml = `<tr><th>Date / Metric</th>`;
   for (let day = 1; day <= daysInMonth; day++) {
     const d = new Date(year, parseInt(month), day);
@@ -2007,15 +2254,26 @@ function renderKpiTrendChart_() {
   const bookings = cache.Bookings || [];
   const trips = cache.TripInfo || [];
 
-  const standard = currentKpiDetailId_ === "kpi1" ? 95 : 5;
-  const mainColor = currentKpiDetailId_ === "kpi1" ? "#3B82F6" : "#8B5CF6";
-  const unit = currentKpiDetailId_ === "kpi1" ? "%" : "";
+  const cdef = kpiDefById_(currentKpiDetailId_);
+  kpiChartLowerIsBetter_ = !!(cdef && cdef.dir === "lower");
+  const standard = cdef ? cdef.standard : (currentKpiDetailId_ === "kpi1" ? 95 : (currentKpiDetailId_ === "kpi2" ? 5 : 10));
+  const mainColor = cdef ? "#0891B2" : (currentKpiDetailId_ === "kpi1" ? "#3B82F6" : (currentKpiDetailId_ === "kpi2" ? "#8B5CF6" : "#F59E0B"));
+  const unit = cdef ? (cdef.unit.trim() === "%" ? "%" : (cdef.unit ? " " + cdef.unit : "")) : (currentKpiDetailId_ === "kpi1" ? "%" : (currentKpiDetailId_ === "kpi3" ? " Km/L" : ""));
+  const trendTitle = cdef ? cdef.name : (currentKpiDetailId_ === "kpi1" ? "Trips Completion Rate" : (currentKpiDetailId_ === "kpi2" ? "Trips per Driver" : "Fuel Efficiency"));
   const daysInMonth = new Date(year, parseInt(month) + 1, 0).getDate();
   
   let labels = [];
   let dataPoints = [];
 
-  if (kpiChartView_ === "daily") {
+  if (cdef) {
+    if (kpiChartView_ === "daily") {
+      labels = Array.from({ length: daysInMonth }, (_, i) => String(i + 1));
+      dataPoints = labels.map((_, i) => kpiEvalDef_(cdef, { year: Number(year), month: Number(month), day: i + 1 }).value);
+    } else {
+      labels = ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5"];
+      dataPoints = labels.map((_, i) => kpiEvalDef_(cdef, { year: Number(year), month: Number(month), week: i }).value);
+    }
+  } else if (kpiChartView_ === "daily") {
     labels = Array.from({ length: daysInMonth }, (_, i) => String(i + 1));
     for (let day = 1; day <= daysInMonth; day++) {
       const dateStr = `${year}-${String(parseInt(month) + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -2077,7 +2335,7 @@ function renderKpiTrendChart_() {
 
   const headerHtml = `
     <div class="kpi-chart-header">
-      <div class="kpi-chart-title">${currentKpiDetailId_ === "kpi1" ? "Trips Completion Rate" : "Trips per Driver"} Trend</div>
+      <div class="kpi-chart-title">${trendTitle} Trend</div>
       <div class="kpi-chart-legend">
         <span><span class="legend-dot" style="background:${mainColor}"></span> Actual Data</span>
         <span><span class="legend-line"></span> Standard (${standard}${unit})</span>
@@ -2103,7 +2361,7 @@ function renderKpiLineChartSVG_(values, labels, color, standard, unit) {
   const areaPoints = `${padL},${h - padB} ${points} ${w - padR},${h - padB}`;
 
   const dots = values.map((v, i) => `
-    <circle cx="${xFor(i)}" cy="${yFor(v)}" r="3.5" fill="${v >= standard ? '#10b981' : '#ef4444'}">
+    <circle cx="${xFor(i)}" cy="${yFor(v)}" r="3.5" fill="${kpiMeets_(v, standard) ? '#10b981' : '#ef4444'}">
       <title>${labels[i]}: ${v.toFixed(2)}${unit}</title>
     </circle>
   `).join("");
@@ -2116,10 +2374,10 @@ function renderKpiLineChartSVG_(values, labels, color, standard, unit) {
   return `<svg class="line-chart-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#10b981" stop-opacity="0.3"/>
-        <stop offset="${stdPct}%" stop-color="#10b981" stop-opacity="0.3"/>
-        <stop offset="${stdPct}%" stop-color="#ef4444" stop-opacity="0.3"/>
-        <stop offset="100%" stop-color="#ef4444" stop-opacity="0.1"/>
+        <stop offset="0%" stop-color="${kpiChartLowerIsBetter_ ? '#ef4444' : '#10b981'}" stop-opacity="0.3"/>
+        <stop offset="${stdPct}%" stop-color="${kpiChartLowerIsBetter_ ? '#ef4444' : '#10b981'}" stop-opacity="0.3"/>
+        <stop offset="${stdPct}%" stop-color="${kpiChartLowerIsBetter_ ? '#10b981' : '#ef4444'}" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="${kpiChartLowerIsBetter_ ? '#10b981' : '#ef4444'}" stop-opacity="0.1"/>
       </linearGradient>
     </defs>
     ${generateYAxisTicks_(max, h, padT, padB, w, padL, padR).map(t => t.gridLine).join("")}
@@ -2146,7 +2404,7 @@ function renderKpiColumnChartSVG_(values, labels, standard, unit) {
     const x = padL + (i * stepX) + (stepX - barWidth) / 2;
     const y = padT + (h - padT - padB) * (1 - v / max);
     const height = Math.max(h - padB - y, 0);
-    const barColor = v >= standard ? "#10b981" : "#ef4444";
+    const barColor = kpiMeets_(v, standard) ? "#10b981" : "#ef4444";
     return `<rect x="${x}" y="${y}" width="${barWidth}" height="${height}" fill="${barColor}" rx="3" opacity="0.85"><title>${labels[i]}: ${v.toFixed(2)}${unit}</title></rect>`;
   }).join("");
 
@@ -2168,13 +2426,81 @@ function renderKpiColumnChartSVG_(values, labels, standard, unit) {
   </svg>`;
 }
 
+function renderNewKpiHeader(meta) {
+  const yearSelect = document.getElementById("kpiFilterYear");
+  const monthSelect = document.getElementById("kpiFilterMonth");
+  
+  let yearOptions = '';
+  let monthOptions = '';
+  
+  if (yearSelect && monthSelect) {
+    yearOptions = Array.from(yearSelect.options).map(opt => 
+      `<option value="${opt.value}" ${opt.value === meta.year ? 'selected' : ''}>${opt.text}</option>`
+    ).join('');
+    
+    monthOptions = Array.from(monthSelect.options).map(opt => 
+      `<option value="${opt.value}" ${opt.value === meta.month ? 'selected' : ''}>${opt.text}</option>`
+    ).join('');
+  }
+
+  const isAchieved = meta.statusClass === 'achieved';
+  const fillClass = isAchieved ? 'achieved' : 'not-achieved';
+  
+  return `
+    <div class="kpi-new-header">
+      <div class="kpi-new-left">
+        <div>
+          <h2 class="kpi-new-title">${meta.title}</h2>
+          <p class="kpi-new-subtitle">${meta.subtitle}</p>
+        </div>
+        <div class="kpi-new-filters">
+          <select id="kpiDetailYear" onchange="renderKpiDetailData_()">${yearOptions}</select>
+          <select id="kpiDetailMonth" onchange="renderKpiDetailData_()">${monthOptions}</select>
+        </div>
+      </div>
+      
+      <div class="kpi-new-middle">
+        <div class="kpi-new-status ${meta.statusClass}">
+          ${meta.statusIcon} ${meta.statusText}
+        </div>
+        <div class="kpi-new-stats-row">
+          <div class="kpi-new-stat-box">
+            <div class="label">Month Overall</div>
+            <div class="value" style="color: ${isAchieved ? '#16a34a' : (meta.statusClass === 'not-achieved' ? '#dc2626' : 'var(--navy)')}">${meta.overall}${meta.unit}</div>
+          </div>
+          <div class="kpi-new-stat-box">
+            <div class="label">Standard</div>
+            <div class="value" style="color: var(--steel);">${meta.standard}${meta.unit}</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="kpi-new-right">
+        <div class="kpi-new-progress-wrap">
+          <div class="kpi-new-progress-fill ${fillClass}" style="width: ${Math.min(meta.progressPercent, 100)}%;">
+            ${isAchieved ? '✅ Achieved' : ''}
+          </div>
+          <div class="kpi-new-progress-target" style="left: ${Math.min(meta.standardPercent, 100)}%;" title="Standard"></div>
+        </div>
+        <div class="kpi-new-formula-box">
+          <div>${meta.formulaText}</div>
+          <div class="f-calc">${meta.formulaCalc}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 // ✅ 3. Detail View එකේ දත්ත රෙන්ඩර් කරන එක (අලුත් Grid Layout එක සමඟ)
 function renderKpiDetailData_() {
   if (!currentKpiDetailId_) return;
 
-  const year = document.getElementById("kpiDetailYear").value;
-  const month = document.getElementById("kpiDetailMonth").value;
+  const year = document.getElementById("kpiDetailYear")?.value || kpiDetailPeriod_.year;
+  const month = document.getElementById("kpiDetailMonth")?.value || kpiDetailPeriod_.month;
+  kpiDetailPeriod_ = { year: String(year), month: String(month) };
   const content = document.getElementById("kpiDetailContent");
+
+  if (kpiDefById_(currentKpiDetailId_)) { renderCustomKpiDetail_(year, month, content); return; }
 
   const bookings = cache.Bookings || [];
   const trips = cache.TripInfo || [];
@@ -2204,55 +2530,23 @@ function renderKpiDetailData_() {
     }
 
     content.innerHTML = `
-      <!-- ✅ New Header Grid (Sketch Format) -->
-      <div class="kpi-header-grid">
-        <!-- Box 1: Status & Stats -->
-        <div class="kpi-header-box kpi-status-wrap">
-          <div class="kpi-status-top ${statusClass}">${statusIcon} ${statusText}</div>
-          <div class="kpi-status-bottom">
-            <div class="kpi-stat-mini">
-              <div class="label">Month Overall</div>
-              <div class="value" style="color: ${statusClass === 'achieved' ? '#10b981' : (statusClass === 'not-achieved' ? '#ef4444' : 'var(--text)')}">${rate.toFixed(2)}%</div>
-            </div>
-            <div class="kpi-stat-mini">
-              <div class="label">Standard</div>
-              <div class="value" style="color: var(--steel);">${standard.toFixed(2)}%</div>
-            </div>
-          </div>
-        </div>
+      ${renderNewKpiHeader({
+        title: "KPI 01 — Trips Completion Rate",
+        subtitle: "Completed trips vs Scheduled trips — filter by year and month.",
+        statusClass: statusClass,
+        statusText: statusText,
+        statusIcon: statusIcon,
+        overall: rate.toFixed(2),
+        standard: standard.toFixed(2),
+        unit: "%",
+        formulaText: "= (Completed Trips ÷ Scheduled Trips) × 100",
+        formulaCalc: `= ${completed} ÷ ${scheduled} × 100 = ${rate.toFixed(2)}%`,
+        progressPercent: rate,
+        standardPercent: standard,
+        year: year,
+        month: month
+      })}
 
-        <!-- Box 2: Function -->
-        <div class="kpi-header-box kpi-function-box">
-          <div class="func-title">Function</div>
-          <div style="display: flex; align-items: center; justify-content: center; gap: 20px; padding: 10px; font-weight: bold; font-size: 15px; color: var(--text);">
-            
-            <!-- භාගය (Fraction) -->
-            <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.4;">
-              <span style="white-space: nowrap;">Completed Trips Count</span>
-              <div style="width: 100%; height: 2px; background-color: var(--text); margin: 6px 0; border-radius: 2px;"></div>
-              <span style="white-space: nowrap;">Scheduled Trip Count</span>
-            </div>
-
-            <!-- ගුණ කිරීම (Multiplier) -->
-            <div style="font-size: 20px; font-family: Arial, sans-serif;">× 100</div>
-
-          </div>
-        </div>
-
-        <!-- Box 3: Criteria 01 -->
-        <div class="kpi-header-box kpi-criteria-box">
-          <div class="crit-title">Completed<br>Trips</div>
-          <div class="crit-value" style="color: #10b981;">${completed}</div>
-        </div>
-
-        <!-- Box 4: Criteria 02 -->
-        <div class="kpi-header-box kpi-criteria-box">
-          <div class="crit-title">Scheduled<br>Trips</div>
-          <div class="crit-value" style="color: #3b82f6;">${scheduled}</div>
-        </div>
-      </div>
-
-      <!-- ✅ Trend Chart Section -->
       <div class="kpi-chart-controls">
         <div class="kpi-view-toggles">
           <button id="kpiChartDailyBtn" class="kpi-toggle-btn active" onclick="toggleKpiChartView('daily')">Daily</button>
@@ -2265,11 +2559,9 @@ function renderKpiDetailData_() {
       </div>
       <div class="kpi-chart-container" id="kpiTrendChartContainer"></div>
 
-      <!-- ✅ NEW: Vehicle-by-Vehicle Chart Container -->
       <div class="panel" style="padding: 20px; margin-top: 30px; background: transparent; border: none; box-shadow: none;" id="vehicleEfficiencyChartContainer"></div>
     `;
     renderKpiTrendChart_();
-    renderVehicleEfficiencyChart_(year, month, filteredTrips); // ✅ අලුත් Function එක Call කරමු
   }
 
   // ==========================================
@@ -2312,52 +2604,23 @@ function renderKpiDetailData_() {
     if (!tableRows) tableRows = `<tr><td colspan="5" style="text-align:center; padding: 20px; color: var(--muted);">No trips recorded for this period.</td></tr>`;
 
     content.innerHTML = `
-      <!-- ✅ New Header Grid (Sketch Format) -->
-      <div class="kpi-header-grid">
-        <!-- Box 1: Status & Stats -->
-        <div class="kpi-header-box kpi-status-wrap">
-          <div class="kpi-status-top ${statusClass}">${statusIcon} ${statusText}</div>
-          <div class="kpi-status-bottom">
-            <div class="kpi-stat-mini">
-              <div class="label">Month Overall</div>
-              <div class="value" style="color: ${statusClass === 'achieved' ? '#10b981' : (statusClass === 'not-achieved' ? '#ef4444' : 'var(--text)')}">${avgTrips.toFixed(2)}</div>
-            </div>
-            <div class="kpi-stat-mini">
-              <div class="label">Standard</div>
-              <div class="value" style="color: var(--steel);">${standard.toFixed(2)}</div>
-            </div>
-          </div>
-        </div>
+      ${renderNewKpiHeader({
+        title: "KPI 02 — Trips per Driver",
+        subtitle: "Average trips per driver — filter by year and month.",
+        statusClass: statusClass,
+        statusText: statusText,
+        statusIcon: statusIcon,
+        overall: avgTrips.toFixed(2),
+        standard: standard.toFixed(2),
+        unit: "",
+        formulaText: "= Total Trips ÷ Total Drivers",
+        formulaCalc: `= ${filteredTrips.length} ÷ ${totalDrivers} = ${avgTrips.toFixed(2)}`,
+        progressPercent: Math.min((avgTrips / 10) * 100, 100),
+        standardPercent: (standard / 10) * 100,
+        year: year,
+        month: month
+      })}
 
-        <!-- Box 2: Function -->
-        <div class="kpi-header-box kpi-function-box">
-          <div class="func-title">Function</div>
-          <div style="display: flex; align-items: center; justify-content: center; gap: 20px; padding: 10px; font-weight: bold; font-size: 15px; color: var(--text);">
-            
-            <!-- භාගය (Fraction) -->
-            <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.4;">
-              <span style="white-space: nowrap;">Total Trips Count</span>
-              <div style="width: 100%; height: 2px; background-color: var(--text); margin: 6px 0; border-radius: 2px;"></div>
-              <span style="white-space: nowrap;">Total Drivers Count</span>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Box 3: Criteria 01 -->
-        <div class="kpi-header-box kpi-criteria-box">
-          <div class="crit-title">Total<br>Trips</div>
-          <div class="crit-value" style="color: #10b981;">${filteredTrips.length}</div>
-        </div>
-
-        <!-- Box 4: Criteria 02 -->
-        <div class="kpi-header-box kpi-criteria-box">
-          <div class="crit-title">Total<br>Drivers</div>
-          <div class="crit-value" style="color: #3b82f6;">${totalDrivers}</div>
-        </div>
-      </div>
-
-      <!-- ✅ Trend Chart Section -->
       <div class="kpi-chart-controls">
         <div class="kpi-view-toggles">
           <button id="kpiChartDailyBtn" class="kpi-toggle-btn active" onclick="toggleKpiChartView('daily')">Daily</button>
@@ -2370,7 +2633,6 @@ function renderKpiDetailData_() {
       </div>
       <div class="kpi-chart-container" id="kpiTrendChartContainer" style="margin-bottom: 30px;"></div>
 
-      <!-- ✅ විස්තර (Table) -->
       <div class="table-scroll" style="margin-top: 30px; max-width: 100%;">
         <table>
           <thead>
@@ -2413,46 +2675,55 @@ function renderKpiDetailData_() {
       else { statusText = "Not Achieved"; statusClass = "not-achieved"; statusIcon = "❌"; }
     }
 
+    // Vehicle Table Logic
+    const vehicleStats = {};
+    filteredTrips.forEach(t => {
+      const vNo = String(t["Vehicle Number"] || "").trim().toUpperCase();
+      if (!pTransportVehicles.includes(vNo)) return;
+      if (!vehicleStats[vNo]) vehicleStats[vNo] = { km: 0, fuel: 0 };
+      vehicleStats[vNo].km += Number(t["Total Trip (Km)"]) || 0;
+    });
+    (cache.FuelLogs || []).forEach(f => {
+      const vNo = String(f.VehicleID || "").trim().toUpperCase();
+      if (!pTransportVehicles.includes(vNo)) return;
+      if (!isDateMatch(f.Date)) return;
+      if (!vehicleStats[vNo]) vehicleStats[vNo] = { km: 0, fuel: 0 };
+      vehicleStats[vNo].fuel += Number(f.Liters) || 0;
+    });
+
+    const vehicleTableRows = Object.entries(vehicleStats)
+      .sort((a, b) => b[1].km - a[1].km)
+      .map(([vNo, s]) => {
+        const eff = s.fuel > 0 ? (s.km / s.fuel).toFixed(2) : "—";
+        const effColor = s.fuel > 0 && (s.km / s.fuel) >= standardEff ? "#10b981" : "#ef4444";
+        return `<tr>
+          <td style="padding: 10px; border-bottom: 1px solid var(--line); font-weight: 600;">${vNo}</td>
+          <td style="padding: 10px; border-bottom: 1px solid var(--line); text-align: right;">${s.km.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1})} km</td>
+          <td style="padding: 10px; border-bottom: 1px solid var(--line); text-align: right; color: #d97706; font-weight: 600;">${s.fuel.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1})} L</td>
+          <td style="padding: 10px; border-bottom: 1px solid var(--line); text-align: right; font-weight: bold; color: ${effColor};">${eff}</td>
+        </tr>`;
+      }).join("");
+
+    const emptyRow = `<tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--muted);">No P-Transport data available for this period.</td></tr>`;
+
     content.innerHTML = `
-      <!-- ✅ New Header Grid (Sketch Format) -->
-      <div class="kpi-header-grid">
-        <div class="kpi-header-box kpi-status-wrap">
-          <div class="kpi-status-top ${statusClass}">${statusIcon} ${statusText}</div>
-          <div class="kpi-status-bottom">
-            <div class="kpi-stat-mini">
-              <div class="label">Month Overall</div>
-              <div class="value" style="color: ${statusClass === 'achieved' ? '#10b981' : (statusClass === 'not-achieved' ? '#ef4444' : 'var(--text)')}">${efficiency.toFixed(2)}</div>
-            </div>
-            <div class="kpi-stat-mini">
-              <div class="label">Standard</div>
-              <div class="value" style="color: var(--steel);">${standardEff.toFixed(2)}</div>
-            </div>
-          </div>
-        </div>
+      ${renderNewKpiHeader({
+        title: "KPI 03 — Fuel Efficiency",
+        subtitle: "Fuel efficiency (Km/L) for P-Transport — filter by year and month.",
+        statusClass: statusClass,
+        statusText: statusText,
+        statusIcon: statusIcon,
+        overall: efficiency.toFixed(2),
+        standard: standardEff.toFixed(2),
+        unit: " Km/L",
+        formulaText: "= Total Km Travelled ÷ Total Ltr of Fuel",
+        formulaCalc: `= ${totalKmP.toLocaleString()} ÷ ${totalFuelP.toLocaleString()} = ${efficiency.toFixed(2)}`,
+        progressPercent: Math.min((efficiency / 20) * 100, 100),
+        standardPercent: (standardEff / 20) * 100,
+        year: year,
+        month: month
+      })}
 
-        <div class="kpi-header-box kpi-function-box">
-          <div class="func-title">Function</div>
-          <div style="display: flex; align-items: center; justify-content: center; gap: 20px; padding: 10px; font-weight: bold; font-size: 15px; color: var(--text);">
-            <div style="display: flex; flex-direction: column; align-items: center; line-height: 1.4;">
-              <span style="white-space: nowrap;">Total Km Travelled</span>
-              <div style="width: 100%; height: 2px; background-color: var(--text); margin: 6px 0; border-radius: 2px;"></div>
-              <span style="white-space: nowrap;">Total Ltr of Fuel</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="kpi-header-box kpi-criteria-box">
-          <div class="crit-title">Total<br>Km</div>
-          <div class="crit-value" style="color: #10b981;">${totalKmP.toLocaleString()}</div>
-        </div>
-
-        <div class="kpi-header-box kpi-criteria-box">
-          <div class="crit-title">Total<br>Fuel (L)</div>
-          <div class="crit-value" style="color: #3b82f6;">${totalFuelP.toLocaleString()}</div>
-        </div>
-      </div>
-
-      <!-- ✅ Trend Chart Section -->
       <div class="kpi-chart-controls">
         <div class="kpi-view-toggles">
           <button id="kpiChartDailyBtn" class="kpi-toggle-btn active" onclick="toggleKpiChartView('daily')">Daily</button>
@@ -2465,7 +2736,6 @@ function renderKpiDetailData_() {
       </div>
       <div class="kpi-chart-container" id="kpiTrendChartContainer"></div>
 
-      <!-- ✅ විස්තර (Vehicle Summary Table) -->
       <div class="table-scroll" style="margin-top: 30px; max-width: 100%;">
         <table>
           <thead>
@@ -2476,11 +2746,10 @@ function renderKpiDetailData_() {
               <th style="text-align: right;">Efficiency (Km/L)</th>
             </tr>
           </thead>
-          <tbody id="kpi3VehicleTableBody"></tbody>
+          <tbody>${vehicleTableRows || emptyRow}</tbody>
         </table>
       </div>
 
-      <!-- ✅ අලුත් Vehicle Chart එකට තැන -->
       <div style="margin-top: 40px;">
         <div class="chart-toolbar" style="padding: 0; margin-bottom: 15px;">
           <h2 style="font-size:16px;">Vehicle-wise Fuel Efficiency (P-Transport)</h2>
@@ -2488,14 +2757,8 @@ function renderKpiDetailData_() {
         <div id="vehicleEfficiencyChartContainer" style="width: 100%; overflow-x: auto;"></div>
       </div>
     `;
-    
-    // Trend Chart එක Render කරන්න
+
     renderKpiTrendChart_();
-    
-    // Table එක Render කරන්න (අලුත් Vehicle Summary Table එක)
-    renderKpi3VehicleTable_(year, month, pTransportVehicles);
-    
-    // ✅ Vehicle-wise Chart එක Render කරන්න
     renderVehicleEfficiencyChart_(year, month, filteredTrips, pTransportVehicles);
   }
 }
@@ -3099,6 +3362,9 @@ function renderKpiDashboard_() {
         else donut.className.baseVal = "progress-circle danger";
       }
     }
+
+    // KPIs created in the KPI Builder
+    renderCustomKpiCards_(filterYear, filterMonth, selectedKpis, selectedStatuses);
 
     // ✅ අලුතෙන් Charts 3ම Render කරන්න
     if (typeof renderAllKpiCharts_ === "function") {
@@ -4656,6 +4922,416 @@ async function saveUserChanges_() {
   try { usersCache_ = await Api.list("Users"); Object.keys(pendingChanges_).forEach((k) => delete pendingChanges_[k]); paintUsersList_(document.getElementById("search-users").value); } catch (_) {}
 }
 
+
+// ===================================================================
+// KPI BUILDER — admins create new KPIs from inside the system
+// Sheet "KPI Defs": KPI No | KPI Name | Purpose | Unit | Standard | Direction | Formula | Status
+// "Formula" holds JSON: { op, a: metric, b: metric }  metric = { tab, agg, field, filters[] }
+// ===================================================================
+const KPI_DATA_TABS_ = {
+  "Vehicle Master":   { sheet: "Vehicles", dateField: null, fields: [["Vehicle No","Vehicle No","text"],["Type","Type","text"],["Model","Model","text"],["Make","Make","text"],["Year","Year","num"],["FuelType","Fuel Type","text"],["Department","Department","text"],["Purpose","Purpose","text"],["Username","User/Driver","text"],["Status","Status","text"]] },
+  "Drivers":          { sheet: "Drivers", dateField: null, fields: [["Name","Driver Name","text"],["Position","Position","text"],["Department","Department","text"],["Status","Status","text"],["AssignedVehicle","Assigned Plate No","text"]] },
+  "Fuel Management":  { sheet: "FuelLogs", dateField: "Date", fields: [["VehicleID","Vehicle No","text"],["Fueltype","Fuel Type","text"],["Fuelcategory","Fuel Category","text"],["Liters","Quantity (Ltr)","num"],["Cost","Cost (Rs.)","num"],["Odometer","Odometer (km)","num"],["Location","Location","text"]] },
+  "Lubricant":        { sheet: "Lubricant", dateField: "Date", fields: [["VehicleID","Vehicle No","text"],["Category","Category","text"],["Model","Model","text"],["Quantity","Quantity (Ltr)","num"],["Cost","Cost (Rs.)","num"],["Odometer","Odometer","num"]] },
+  "Service Records":  { sheet: "Maintenance", dateField: "Date", fields: [["VehicleID","Vehicle No","text"],["ServiceType","Service Type","text"],["Cost","Cost (Rs.)","num"],["NextDueKM","Next Due (Km)","num"]] },
+  "Repair Records":   { sheet: "Repair", dateField: "Date", fields: [["VehicleID","Vehicle No","text"],["RepairArea","Repair Area","text"],["Repair","Repair","text"],["Cost","Cost (Rs.)","num"]] },
+  "License":          { sheet: "License", dateField: "ToDate", fields: [["VehicleID","Vehicle No","text"],["License","License checked","text"],["Emission","Emission checked","text"],["Fitness","Fitness checked","text"],["LicenseExpiry","Days to Expiry","num"]] },
+  "Insurance":        { sheet: "Insurance", dateField: "ToDate", fields: [["VehicleID","Vehicle No","text"],["InsuranceCompany","Insurance Co.","text"],["Type","Type","text"],["Cost","Cost (Rs.)","num"],["InsuranceExpiry","Days to Expiry","num"]] },
+  "Accident Recorder":{ sheet: "Accident", dateField: "AccidentDate", fields: [["VehicleID","Vehicle No","text"],["Driver","Driver","text"],["AccidentType","Accident Type","text"],["Severity","Severity","text"],["DamageCost","Damage Cost (Rs.)","num"],["Status ","Status","text"]] },
+  "Vehicle Booking":  { sheet: "Bookings", dateField: "From Date", fields: [["Vehicle No","Vehicle No","text"],["Transport Type","Transport Type","text"],["Driver Name","Driver Name","text"],["Department","Department","text"],["Status","Status","text"],["Requested By","Requested By","text"]] },
+  "Trip Information": { sheet: "TripInfo", dateField: "Date", fields: [["Vehicle Number","Vehicle No","text"],["Driver Name","Driver Name","text"],["Helper Name","Helper Name","text"],["Trip Type","Trip Type","text"],["Total Trip (Km)","Total Trip (Km)","num"],["Fuel Quantity","Fuel Quantity","num"],["Inspected","Inspected By","text"],["External damage","External damage","text"],["Mechanical defects","Mechanical defects","text"],["Accidents","Accidents","text"]] },
+  "Workshop Jobs":    { sheet: "JobCards", dateField: "Date", fields: [["Vehicle No","Vehicle No","text"],["Job Type","Job Type","text"],["Priority","Priority","text"],["Status","Status","text"],["Requested By","Requested By","text"],["Assigned To","Mechanic","text"],["Final Cost","Final Cost (Rs.)","num"],["Department","Department","text"]] },
+  "Attendance":       { sheet: "Attendance", dateField: "Date", fields: [["Department","Department","text"],["Employee Name","Employee","text"],["Status","Status","text"]] },
+};
+const KPI_DEFS_SHEET = "KPI Defs";
+const KPI_OPS_ = {
+  ratio100: { label: "A ÷ B × 100  (percentage)", needsB: true },
+  ratio:    { label: "A ÷ B  (ratio / average)", needsB: true },
+  single:   { label: "A only", needsB: false },
+  diff:     { label: "A − B", needsB: true },
+  sum:      { label: "A + B", needsB: true },
+};
+let kpiCustomDefs_ = [];
+let kpiChartLowerIsBetter_ = false;
+
+function kpiDefById_(id) { return kpiCustomDefs_.find((d) => d.id === id) || null; }
+function kpiMeets_(v, standard) { return kpiChartLowerIsBetter_ ? v <= standard : v >= standard; }
+function isKpiAdmin_() { return String((currentUser && currentUser.role) || "").toLowerCase() === "admin"; }
+function kpiOrderIds_() { return ["kpi1", "kpi2", "kpi3"].concat(kpiCustomDefs_.map((d) => d.id)); }
+function kpiIsPercent_(id) { const d = kpiDefById_(id); return id === "kpi1" || (d && d.unit.trim() === "%"); }
+
+// ---------- data engine ----------
+function kpiNum_(v) { const n = parseFloat(String(v === undefined || v === null ? "" : v).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? 0 : n; }
+
+function kpiFilterPass_(row, f) {
+  const raw = row[f.field]; const a = String(raw === undefined || raw === null ? "" : raw).trim().toLowerCase(); const b = String(f.value || "").trim().toLowerCase();
+  switch (f.op) {
+    case "=": return a === b;
+    case "!=": return a !== b;
+    case "contains": return a.includes(b);
+    case ">": return kpiNum_(raw) > kpiNum_(f.value);
+    case "<": return kpiNum_(raw) < kpiNum_(f.value);
+    default: return true;
+  }
+}
+
+// Rows of a tab that fall in the period {year, month, day?, week?} (tabs without a date are not period-based)
+function kpiRowsInPeriod_(src, rows, p) {
+  if (!src.dateField) return rows;
+  const ym = `${p.year}-${String(Number(p.month) + 1).padStart(2, "0")}`;
+  return rows.filter((r) => {
+    const d = String(r[src.dateField] || "").slice(0, 10);
+    if (!d.startsWith(ym)) return false;
+    if (p.day) return d === `${ym}-${String(p.day).padStart(2, "0")}`;
+    if (p.week !== undefined && p.week !== null) return Math.floor((Number(d.slice(8, 10)) - 1) / 7) === p.week;
+    return true;
+  });
+}
+
+function kpiEvalMetric_(m, p) {
+  const src = KPI_DATA_TABS_[m.tab]; if (!src) return { value: 0, count: 0 };
+  let rows = kpiRowsInPeriod_(src, cache[src.sheet] || [], p);
+  (m.filters || []).forEach((f) => { if (f.field) rows = rows.filter((r) => kpiFilterPass_(r, f)); });
+  const count = rows.length;
+  if (m.agg === "count") return { value: count, count };
+  if (m.agg === "distinct") return { value: new Set(rows.map((r) => String(r[m.field] || "").trim()).filter(Boolean)).size, count };
+  const nums = rows.map((r) => kpiNum_(r[m.field]));
+  const total = nums.reduce((s, n) => s + n, 0);
+  return { value: m.agg === "avg" ? (count ? total / count : 0) : total, count };
+}
+
+function kpiEvalDef_(def, p) {
+  const f = def.formula; const A = kpiEvalMetric_(f.a, p); const B = f.b ? kpiEvalMetric_(f.b, p) : { value: 0, count: 0 };
+  let value = 0, hasData = false;
+  if (f.op === "single") { value = A.value; hasData = A.count > 0; }
+  else if (f.op === "ratio100" || f.op === "ratio") { hasData = B.value > 0; value = hasData ? (A.value / B.value) * (f.op === "ratio100" ? 100 : 1) : 0; }
+  else if (f.op === "diff") { value = A.value - B.value; hasData = A.count > 0 || B.count > 0; }
+  else if (f.op === "sum") { value = A.value + B.value; hasData = A.count > 0 || B.count > 0; }
+  return { a: A.value, b: f.b ? B.value : null, value, hasData };
+}
+
+function kpiStatusOf_(def, res) {
+  if (!res.hasData) return "No Data";
+  const ok = def.dir === "lower" ? res.value <= def.standard : res.value >= def.standard;
+  return ok ? "Achieved" : "Not Achieved";
+}
+
+function kpiMetricText_(m) {
+  const src = KPI_DATA_TABS_[m.tab]; if (!src) return "?";
+  const fl = (src.fields.find((x) => x[0] === m.field) || [])[1] || m.field;
+  let t = m.agg === "count" ? `Number of ${m.tab} records` : (m.agg === "sum" ? `Total ${fl}` : (m.agg === "avg" ? `Average ${fl}` : `Number of different ${fl}`));
+  t += ` (${m.tab})`;
+  const fs = (m.filters || []).filter((f) => f.field).map((f) => {
+    const lbl = (src.fields.find((x) => x[0] === f.field) || [])[1] || f.field;
+    const op = { "=": "is", "!=": "is not", "contains": "contains", ">": ">", "<": "<" }[f.op] || f.op;
+    return `${lbl} ${op} "${f.value}"`;
+  });
+  return fs.length ? `${t} where ${fs.join(" and ")}` : t;
+}
+function kpiFormulaText_(def) {
+  const f = def.formula; const a = kpiMetricText_(f.a), b = f.b ? kpiMetricText_(f.b) : "";
+  if (f.op === "single") return `= ${a}`;
+  if (f.op === "ratio100") return `= (${a} ÷ ${b}) × 100`;
+  if (f.op === "ratio") return `= ${a} ÷ ${b}`;
+  if (f.op === "diff") return `= ${a} − ${b}`;
+  return `= ${a} + ${b}`;
+}
+
+function kpiCustomDayCounts_(def, year, month) {
+  const y = Number(year), m = Number(month); const now = new Date();
+  const dim = new Date(y, m + 1, 0).getDate();
+  let lastDay = 0;
+  if (y === now.getFullYear() && m === now.getMonth()) lastDay = now.getDate();
+  else if (y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth())) lastDay = dim;
+  const counts = { achieved: 0, notAchieved: 0, noData: 0, total: 0 };
+  for (let day = 1; day <= lastDay; day++) {
+    if (new Date(y, m, day).getDay() === 0) continue; // Sundays excluded
+    const st = kpiStatusOf_(def, kpiEvalDef_(def, { year: y, month: m, day }));
+    counts.total++;
+    if (st === "Achieved") counts.achieved++; else if (st === "Not Achieved") counts.notAchieved++; else counts.noData++;
+  }
+  return counts;
+}
+
+// ---------- load definitions + the sheets they need ----------
+async function loadKpiDefs_() {
+  try { cache[KPI_DEFS_SHEET] = await Api.list(KPI_DEFS_SHEET); } catch (e) { cache[KPI_DEFS_SHEET] = cache[KPI_DEFS_SHEET] || []; }
+  kpiCustomDefs_ = (cache[KPI_DEFS_SHEET] || []).filter((r) => String(r.Status || "Active") !== "Retired").map((r) => {
+    let f = null; try { f = JSON.parse(r.Formula); } catch (e) {}
+    if (!f || !f.a) return null;
+    const n = parseInt(String(r["KPI No"]).replace(/\D/g, ""), 10); if (isNaN(n)) return null;
+    return { id: "kpi" + n, n, no: String(r["KPI No"]), name: String(r["KPI Name"] || ""), purpose: String(r.Purpose || ""), unit: String(r.Unit || ""),
+             standard: Number(r.Standard) || 0, dir: String(r.Direction || "Higher").toLowerCase().startsWith("l") ? "lower" : "higher", formula: f };
+  }).filter(Boolean).sort((a, b) => a.n - b.n);
+  kpiCustomDefs_.forEach((d) => { KPI_META_[d.id] = { no: d.no, name: d.name }; });
+  await kpiEnsureSheets_(kpiCustomDefs_.flatMap((d) => [d.formula.a, d.formula.b].filter(Boolean).map((m) => m.tab)));
+}
+async function kpiEnsureSheets_(tabs) {
+  const need = [...new Set(tabs)].map((t) => KPI_DATA_TABS_[t] && KPI_DATA_TABS_[t].sheet).filter((s) => s && !cache[s]);
+  await Promise.all(need.map(async (s) => { try { cache[s] = await Api.list(s); } catch (e) { cache[s] = []; } }));
+}
+
+// ---------- dashboard cards for custom KPIs ----------
+function kpiCustomCardHtml_(d) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const titleJs = esc(`${d.no}: ${d.name}`).replace(/'/g, "\\'");
+  return `<div class="kpi-card-pro" data-custom="1" onclick="openKpiDetail_('${d.id}', '${titleJs}')" style="cursor: pointer;">
+    <div class="kpi-top-row"><span class="kpi-icon">📊</span><div class="kpi-toggle"></div></div>
+    <div class="kpi-label-number">${esc(d.no)}</div>
+    <div class="kpi-title-pro">${esc(d.name)}</div>
+    <div class="kpi-value-row"><span class="kpi-value-pro" id="${d.id}-value">0.00</span><span class="kpi-unit">${esc(d.unit)}</span></div>
+    <div class="kpi-badge-row">
+      <div class="kpi-badge-standard">STANDARD: <span>${d.dir === "lower" ? "≤ " : ""}${d.standard.toFixed(2)}${esc(d.unit.trim() === "%" ? "%" : "")}</span></div>
+      <div class="kpi-status-badge" id="${d.id}-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
+    </div>
+    <div class="kpi-progress-line"></div>
+    <div class="kpi-donut-wrap">
+      <div class="kpi-donut">
+        <svg viewBox="0 0 120 120"><circle class="bg-circle" cx="60" cy="60" r="50"></circle><circle class="progress-circle" id="${d.id}-donut" cx="60" cy="60" r="50"></circle></svg>
+        <div class="kpi-donut-text"><div class="kpi-donut-value" id="${d.id}-days">0</div><div class="kpi-donut-label">Days</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderCustomKpiCards_(year, month, selectedKpis, selectedStatuses) {
+  const container = document.getElementById("kpiCardsContainer"); if (!container) return;
+  // remove cards of KPIs that no longer exist
+  container.querySelectorAll('.kpi-card-pro[data-custom="1"]').forEach((c) => {
+    const idm = c.querySelector(".kpi-value-pro")?.id.replace("-value", "");
+    if (!kpiDefById_(idm)) c.remove();
+  });
+  // keep the "All KPIs" filter list in step
+  const dd = document.querySelector("#kpiFilterNameWrap .kpi-ms-dropdown");
+  if (dd) {
+    dd.querySelectorAll('label[data-custom-kpi]').forEach((l) => { if (!kpiDefById_(l.dataset.customKpi)) l.remove(); });
+    kpiCustomDefs_.forEach((d) => {
+      if (dd.querySelector(`label[data-custom-kpi="${d.id}"]`)) return;
+      const lab = document.createElement("label"); lab.className = "kpi-ms-item"; lab.dataset.customKpi = d.id;
+      lab.innerHTML = `<input type="checkbox" value="${d.id}" checked onchange="updateKpiMultiSelect('kpiFilterNameWrap')"> ${d.name.replace(/</g, "&lt;")}`;
+      dd.appendChild(lab);
+    });
+  }
+
+  kpiCustomDefs_.forEach((d) => {
+    let card = document.querySelector(`#${d.id}-value`)?.closest(".kpi-card-pro");
+    if (!card) { container.insertAdjacentHTML("beforeend", kpiCustomCardHtml_(d)); card = document.querySelector(`#${d.id}-value`).closest(".kpi-card-pro"); }
+
+    const res = kpiEvalDef_(d, { year, month });
+    const status = kpiStatusOf_(d, res);
+    if (selectedKpis.includes(d.id) && selectedStatuses.includes(status)) card.classList.remove("hidden"); else card.classList.add("hidden");
+
+    setKpiCardState_(card, status);
+    updateKpiDayDonut_(d.id, year, month);
+    const dc = kpiCustomDayCounts_(d, year, month);
+    const daysEl = document.getElementById(d.id + "-days"); if (daysEl) daysEl.textContent = dc.total;
+    const valEl = document.getElementById(d.id + "-value"); if (valEl) valEl.textContent = res.value.toFixed(2);
+
+    const statusEl = document.getElementById(d.id + "-status");
+    if (statusEl) {
+      statusEl.className = "kpi-status-badge"; statusEl.style = "";
+      if (status === "No Data") { statusEl.style.background = "#e2e8f0"; statusEl.style.color = "#64748b"; statusEl.innerHTML = "⚪ No Data"; }
+      else if (status === "Achieved") { statusEl.classList.add("achieved"); statusEl.innerHTML = "✅ Achieved"; }
+      else { statusEl.classList.add("not-achieved"); statusEl.innerHTML = "❌ Not Achieved"; }
+    }
+  });
+  applyKpiToggleStates_();
+}
+
+// ---------- individual (detail) view for a custom KPI ----------
+function renderCustomKpiDetail_(year, month, content) {
+  const d = kpiDefById_(currentKpiDetailId_); if (!d) return;
+  const res = kpiEvalDef_(d, { year, month });
+  const status = kpiStatusOf_(d, res);
+  const statusClass = status === "Achieved" ? "achieved" : (status === "Not Achieved" ? "not-achieved" : "no-data");
+  const statusIcon = status === "Achieved" ? "✅" : (status === "Not Achieved" ? "❌" : "⚪");
+  const op = d.formula.op;
+  const calc = op === "single" ? `= ${res.a.toLocaleString()}` :
+    `= ${res.a.toLocaleString()} ${op === "diff" ? "−" : (op === "sum" ? "+" : "÷")} ${Number(res.b).toLocaleString()}${op === "ratio100" ? " × 100" : ""} = ${res.value.toFixed(2)}${d.unit}`;
+  const unitTxt = d.unit ? (d.unit.trim() === "%" ? "%" : " " + d.unit) : "";
+
+  content.innerHTML = `
+    ${renderNewKpiHeader({
+      title: `${d.no} — ${d.name}`,
+      subtitle: d.purpose || "Custom KPI",
+      statusClass, statusText: status, statusIcon,
+      overall: res.value.toFixed(2), standard: (d.dir === "lower" ? "≤ " : "") + d.standard.toFixed(2), unit: unitTxt,
+      formulaText: kpiFormulaText_(d), formulaCalc: calc,
+      progressPercent: Math.min((res.value / ((d.standard || 1) * 2)) * 100, 100), standardPercent: 50,
+      year, month
+    })}
+    <div class="kpi-chart-controls">
+      <div class="kpi-view-toggles">
+        <button id="kpiChartDailyBtn" class="kpi-toggle-btn active" onclick="toggleKpiChartView('daily')">Daily</button>
+        <button id="kpiChartWeeklyBtn" class="kpi-toggle-btn" onclick="toggleKpiChartView('weekly')">Weekly</button>
+      </div>
+      <select id="kpiChartTypeSelect" class="kpi-filter-select" onchange="renderKpiTrendChart_()">
+        <option value="line">📈 Line Chart</option>
+        <option value="column">📊 Column Chart</option>
+      </select>
+    </div>
+    <div class="kpi-chart-container" id="kpiTrendChartContainer"></div>`;
+  renderKpiTrendChart_();
+}
+
+// ===================================================================
+// KPI MANAGER (admin): list + builder form
+// ===================================================================
+function kpiMgrEls_() { return { bd: document.getElementById("kpiBuilderBackdrop"), body: document.getElementById("kpiBuilderBody"), title: document.getElementById("kpiBuilderTitle") }; }
+function openKpiManager_() { const e = kpiMgrEls_(); if (!e.bd) return; renderKpiManagerList_(); e.bd.classList.add("open"); }
+function closeKpiManager_() { document.getElementById("kpiBuilderBackdrop")?.classList.remove("open"); }
+
+function renderKpiManagerList_() {
+  const e = kpiMgrEls_(); e.title.textContent = "Manage KPIs";
+  const rows = (cache[KPI_DEFS_SHEET] || []);
+  const body = rows.length ? `<div class="table-scroll"><table class="kpi-mgr-table"><thead><tr><th>KPI No</th><th>Name</th><th>Standard</th><th>Status</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => {
+      const retired = String(r.Status || "Active") === "Retired";
+      return `<tr><td><b>${r["KPI No"]}</b></td><td>${r["KPI Name"] || ""}<div class="kpi-mgr-sub">${r.Purpose || ""}</div></td>
+        <td>${String(r.Direction || "Higher").toLowerCase().startsWith("l") ? "≤" : "≥"} ${r.Standard}${r.Unit ? " " + r.Unit : ""}</td>
+        <td><span class="kpi-mgr-pill ${retired ? "off" : "on"}">${retired ? "Retired" : "Active"}</span></td>
+        <td class="kpi-mgr-actions"><button type="button" class="btn" data-act="toggle" data-no="${r["KPI No"]}">${retired ? "Activate" : "Retire"}</button>
+        <button type="button" class="btn" data-act="delete" data-no="${r["KPI No"]}">Delete</button></td></tr>`;
+    }).join("")}</tbody></table></div>` : `<p class="hint" style="padding:6px 0 14px;">No custom KPIs yet. KPI 01 to KPI 03 are built into the system.</p>`;
+  e.body.innerHTML = `<p class="form-intro">Create KPIs without any coding. A new KPI appears on the dashboard as soon as you save it.</p>
+    ${body}<div style="margin-top:14px;"><button type="button" class="btn btn-primary" id="kpiMgrNewBtn">+ Create New KPI</button></div>`;
+  document.getElementById("kpiMgrNewBtn").onclick = () => renderKpiBuilderForm_();
+  e.body.querySelectorAll("button[data-act]").forEach((b) => b.addEventListener("click", () => kpiMgrAction_(b.dataset.act, b.dataset.no)));
+}
+
+async function kpiMgrAction_(act, no) {
+  const username = (currentUser && currentUser.username) || "";
+  try {
+    if (act === "delete") { if (!confirm(`Delete ${no} permanently? Its card disappears from the dashboard.`)) return; await Api.remove(KPI_DEFS_SHEET, no); }
+    else { const row = (cache[KPI_DEFS_SHEET] || []).find((r) => String(r["KPI No"]) === no); const retired = String((row && row.Status) || "Active") === "Retired"; await Api.update(KPI_DEFS_SHEET, { "KPI No": no, Status: retired ? "Active" : "Retired" }, username); }
+    await loadKpiDefs_(); renderKpiManagerList_(); renderKpiDashboard_();
+  } catch (err) { alert("⚠️ " + err.message); }
+}
+
+const kbOptions_ = (arr, sel) => arr.map(([v, l]) => `<option value="${String(v).replace(/"/g, "&quot;")}" ${v === sel ? "selected" : ""}>${l}</option>`).join("");
+
+function kbMetricHtml_(k, title) {
+  return `<div class="kb-metric" id="kb-${k}">
+    <div class="kb-metric-title">${title}</div>
+    <div class="kb-row"><label>Data source (tab)<select class="kb-tab"><option value="">Select a tab…</option>${Object.keys(KPI_DATA_TABS_).map((t) => `<option>${t}</option>`).join("")}</select></label>
+      <label>Measure<select class="kb-agg"><option value="count">Count of records</option><option value="sum">Sum of a field</option><option value="avg">Average of a field</option><option value="distinct">Count of different values</option></select></label>
+      <label class="kb-field-wrap" style="display:none;">Field<select class="kb-field"></select></label></div>
+    <div class="kb-filters"></div>
+    <button type="button" class="kb-add-filter">+ Add filter</button>
+  </div>`;
+}
+
+function renderKpiBuilderForm_() {
+  const e = kpiMgrEls_(); e.title.textContent = "Create a New KPI";
+  e.body.innerHTML = `<form id="kbForm" class="kb-form" autocomplete="off">
+    <div class="kb-section">1. Basics</div>
+    <label class="field"><span>KPI Name *</span><input id="kb-name" required placeholder="e.g. Accident-Free Trips Rate"></label>
+    <label class="field"><span>Purpose *</span><small class="field-hint">What does it measure, and what will it help us improve?</small><textarea id="kb-purpose" rows="2" required style="padding:10px;border:1px solid var(--line);border-radius:8px;font-family:var(--body);font-size:14px;resize:vertical;"></textarea></label>
+    <div class="kb-row">
+      <label>Unit<input id="kb-unit" list="kb-units" placeholder="%, Km/L, Rs., trips…"><datalist id="kb-units"><option value="%"><option value="Km/L"><option value="Rs."><option value="trips"><option value="days"><option value="count"></datalist></label>
+      <label>Standard (target) *<input id="kb-standard" type="number" step="any" required placeholder="e.g. 95"></label>
+      <label>Achieved when<select id="kb-dir"><option value="higher">Value is at or above the standard (≥)</option><option value="lower">Value is at or below the standard (≤)</option></select></label>
+    </div>
+    <div class="kb-section">2. Formula</div>
+    <label class="field"><span>Calculation</span><select id="kb-op">${Object.entries(KPI_OPS_).map(([v, o]) => `<option value="${v}">${o.label}</option>`).join("")}</select></label>
+    ${kbMetricHtml_("a", "Value A")}
+    <div id="kb-b-wrap">${kbMetricHtml_("b", "Value B")}</div>
+    <div class="kb-preview" id="kb-preview">Fill in the formula to see a preview for the current month.</div>
+    <div class="kb-actions"><button type="button" class="btn" id="kb-cancel">Cancel</button><button type="submit" class="btn btn-primary" id="kb-save">Save KPI</button></div>
+  </form>`;
+
+  const form = document.getElementById("kbForm");
+  const syncOp = () => { const needsB = KPI_OPS_[document.getElementById("kb-op").value].needsB; document.getElementById("kb-b-wrap").style.display = needsB ? "" : "none"; };
+  document.getElementById("kb-op").addEventListener("change", () => { syncOp(); kbPreview_(); });
+  syncOp();
+  ["a", "b"].forEach((k) => kbWireMetric_(k));
+  form.addEventListener("input", kbDebouncedPreview_); form.addEventListener("change", kbDebouncedPreview_);
+  document.getElementById("kb-cancel").onclick = renderKpiManagerList_;
+  form.addEventListener("submit", kbSave_);
+}
+
+function kbWireMetric_(k) {
+  const box = document.getElementById("kb-" + k);
+  const tabSel = box.querySelector(".kb-tab"), aggSel = box.querySelector(".kb-agg"), fieldSel = box.querySelector(".kb-field"), fieldWrap = box.querySelector(".kb-field-wrap"), filters = box.querySelector(".kb-filters");
+  const fieldsOf = () => (KPI_DATA_TABS_[tabSel.value] || { fields: [] }).fields;
+  const refresh = () => {
+    const agg = aggSel.value; const needsField = agg !== "count";
+    fieldWrap.style.display = needsField ? "" : "none";
+    const list = fieldsOf().filter((f) => agg === "sum" || agg === "avg" ? f[2] === "num" : true);
+    fieldSel.innerHTML = list.map((f) => `<option value="${f[0].replace(/"/g, "&quot;")}">${f[1]}</option>`).join("") || `<option value="">(no suitable field)</option>`;
+    filters.querySelectorAll(".kb-filter-row select.kb-f-field").forEach((s) => { const cur = s.value; s.innerHTML = fieldsOf().map((f) => `<option value="${f[0].replace(/"/g, "&quot;")}">${f[1]}</option>`).join(""); if (cur) s.value = cur; });
+  };
+  tabSel.addEventListener("change", refresh); aggSel.addEventListener("change", refresh);
+  box.querySelector(".kb-add-filter").addEventListener("click", () => {
+    if (!tabSel.value) { alert("Select a data source tab first."); return; }
+    if (filters.children.length >= 3) { alert("You can add up to 3 filters."); return; }
+    const row = document.createElement("div"); row.className = "kb-filter-row";
+    row.innerHTML = `<select class="kb-f-field">${fieldsOf().map((f) => `<option value="${f[0].replace(/"/g, "&quot;")}">${f[1]}</option>`).join("")}</select>
+      <select class="kb-f-op"><option value="=">is</option><option value="!=">is not</option><option value="contains">contains</option><option value=">">greater than</option><option value="<">less than</option></select>
+      <input class="kb-f-val" placeholder="value"><button type="button" class="kb-f-del" title="Remove">✕</button>`;
+    row.querySelector(".kb-f-del").onclick = () => { row.remove(); kbDebouncedPreview_(); };
+    filters.appendChild(row);
+  });
+  refresh();
+}
+
+function kbReadMetric_(k) {
+  const box = document.getElementById("kb-" + k);
+  const tab = box.querySelector(".kb-tab").value, agg = box.querySelector(".kb-agg").value, field = box.querySelector(".kb-field").value;
+  const filters = Array.from(box.querySelectorAll(".kb-filter-row")).map((r) => ({ field: r.querySelector(".kb-f-field").value, op: r.querySelector(".kb-f-op").value, value: r.querySelector(".kb-f-val").value.trim() })).filter((f) => f.field && f.value !== "");
+  return { tab, agg, field: agg === "count" ? "" : field, filters };
+}
+function kbReadSpec_() {
+  const op = document.getElementById("kb-op").value; const needsB = KPI_OPS_[op].needsB;
+  return { op, a: kbReadMetric_("a"), b: needsB ? kbReadMetric_("b") : undefined };
+}
+function kbSpecError_(spec) {
+  const chk = (m, nm) => { if (!m.tab) return `Select a data source tab for ${nm}.`; if (m.agg !== "count" && !m.field) return `Select a field for ${nm}.`; return ""; };
+  return chk(spec.a, "Value A") || (spec.b ? chk(spec.b, "Value B") : "");
+}
+
+let kbPreviewTimer_ = null;
+function kbDebouncedPreview_() { clearTimeout(kbPreviewTimer_); kbPreviewTimer_ = setTimeout(kbPreview_, 350); }
+async function kbPreview_() {
+  const box = document.getElementById("kb-preview"); if (!box) return;
+  const spec = kbReadSpec_(); const err = kbSpecError_(spec);
+  if (err) { box.className = "kb-preview"; box.textContent = "Fill in the formula to see a preview for the current month."; return; }
+  box.textContent = "Calculating…";
+  await kpiEnsureSheets_([spec.a.tab].concat(spec.b ? [spec.b.tab] : []));
+  const now = new Date();
+  const def = { formula: spec, dir: document.getElementById("kb-dir").value, standard: Number(document.getElementById("kb-standard").value) || 0, unit: document.getElementById("kb-unit").value };
+  const res = kpiEvalDef_(def, { year: now.getFullYear(), month: now.getMonth() });
+  const st = document.getElementById("kb-standard").value === "" ? null : kpiStatusOf_(def, res);
+  box.className = "kb-preview ok";
+  box.innerHTML = `<b>Preview (this month):</b> A = ${res.a.toLocaleString()}${res.b !== null ? `, B = ${Number(res.b).toLocaleString()}` : ""} → <b>${res.hasData ? res.value.toFixed(2) + " " + def.unit : "No data yet"}</b>${st ? ` &nbsp;(${st})` : ""}<div class="kb-preview-sub">${kpiFormulaText_(def)}</div>`;
+}
+
+async function kbSave_(ev) {
+  ev.preventDefault();
+  const spec = kbReadSpec_(); const err = kbSpecError_(spec); if (err) { alert(err); return; }
+  const std = document.getElementById("kb-standard").value;
+  const saveBtn = document.getElementById("kb-save"); saveBtn.disabled = true; saveBtn.textContent = "Saving…";
+  try {
+    const rows = cache[KPI_DEFS_SHEET] || [];
+    const maxNo = Math.max(3, ...rows.map((r) => parseInt(String(r["KPI No"]).replace(/\D/g, ""), 10) || 0));
+    const no = "KPI " + String(maxNo + 1).padStart(2, "0");
+    const rec = { "KPI No": no, "KPI Name": document.getElementById("kb-name").value.trim(), Purpose: document.getElementById("kb-purpose").value.trim(),
+      Unit: document.getElementById("kb-unit").value.trim(), Standard: Number(std), Direction: document.getElementById("kb-dir").value === "lower" ? "Lower" : "Higher",
+      Formula: JSON.stringify(spec), Status: "Active" };
+    await Api.add(KPI_DEFS_SHEET, rec, (currentUser && currentUser.username) || "");
+    await loadKpiDefs_(); renderKpiManagerList_(); renderKpiDashboard_();
+    alert(`✅ ${no} created. It is now on the KPI dashboard.`);
+  } catch (e2) {
+    alert("⚠️ Could not save the KPI.\n\n" + e2.message + "\n\nCheck that the Google Sheet tab \"KPI Defs\" exists with the correct headers.");
+    saveBtn.disabled = false; saveBtn.textContent = "Save KPI";
+  }
+}
+
+(function setupKpiManagerModal_() {
+  const bd = document.getElementById("kpiBuilderBackdrop"); if (!bd) return;
+  document.getElementById("kpiBuilderClose")?.addEventListener("click", closeKpiManager_);
+  bd.addEventListener("click", (e) => { if (e.target === bd) closeKpiManager_(); });
+})();
 
 // ===================================================================
 // 20. INIT
