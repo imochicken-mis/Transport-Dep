@@ -1,0 +1,274 @@
+/* ==================================================================
+   FLEET WATCH — GLASS THEME  (Blue · White · Black)
+   Loaded AFTER style.css. Light + Dark share one palette.
+   To go back to the old look, remove the <link> to this file.
+   ================================================================== */
+
+/* ---------- 1. Palette tokens ---------- */
+:root{
+  --blue-1:#1e40af;  --blue-2:#2563eb;  --blue-3:#3b82f6;  --sky:#38bdf8;
+  --ink:#0b1220;
+
+  /* legacy tokens re-pointed so every old rule picks up the new palette */
+  --navy:#0b1220;  --navy-2:#15233f;  --steel:#2563eb;
+  --amber:#3b82f6; --amber-dark:#1d4ed8;
+  --green:#10b981; --red:#ef4444;
+  --bg:#eaf1ff; --card:rgba(255,255,255,.68); --text:#0b1220; --muted:#55627a; --line:rgba(37,99,235,.16);
+
+  --glass:rgba(255,255,255,.62);
+  --glass-strong:rgba(255,255,255,.86);
+  --glass-line:rgba(255,255,255,.75);
+  --glass-edge:rgba(37,99,235,.14);
+  --glass-shadow:0 8px 32px rgba(20,50,120,.12), 0 1px 0 rgba(255,255,255,.7) inset;
+  --blur:blur(18px) saturate(165%);
+  --field:rgba(255,255,255,.75);
+  --row-alt:rgba(37,99,235,.06);
+  --row-hover:rgba(37,99,235,.14);
+  --head-bg:linear-gradient(135deg,#0b1d4d 0%,#1e40af 55%,#2563eb 100%);
+  --btn-bg:linear-gradient(135deg,#1e40af 0%,#2563eb 60%,#3b82f6 100%);
+  --btn-shadow:0 6px 18px rgba(37,99,235,.35);
+  --page-bg:
+    radial-gradient(900px 600px at 8% -5%, rgba(59,130,246,.35), transparent 60%),
+    radial-gradient(800px 560px at 100% 0%, rgba(56,189,248,.28), transparent 60%),
+    radial-gradient(900px 700px at 60% 110%, rgba(30,64,175,.22), transparent 60%),
+    linear-gradient(160deg,#f4f8ff 0%,#e4eeff 55%,#f8fbff 100%);
+  --sidebar-bg:linear-gradient(170deg, rgba(5,9,22,.94) 0%, rgba(10,25,70,.92) 55%, rgba(24,58,150,.90) 100%);
+
+  --display:Arial,Helvetica,sans-serif; --body:Arial,Helvetica,sans-serif; --mono:Arial,Helvetica,sans-serif;
+}
+html[data-theme="dark"]{
+  --navy:#05070d; --navy-2:#0e1626; --steel:#60a5fa;
+  --amber:#60a5fa; --amber-dark:#3b82f6;
+  --bg:#05070d; --card:rgba(16,24,42,.62); --text:#eaf1ff; --muted:#93a4c3; --line:rgba(120,160,255,.16);
+
+  --glass:rgba(14,22,40,.58);
+  --glass-strong:rgba(10,16,30,.88);
+  --glass-line:rgba(120,160,255,.14);
+  --glass-edge:rgba(120,160,255,.16);
+  --glass-shadow:0 10px 36px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05) inset;
+  --field:rgba(8,14,28,.7);
+  --row-alt:rgba(96,165,250,.06);
+  --row-hover:rgba(96,165,250,.16);
+  --head-bg:linear-gradient(135deg,#050a1a 0%,#0f2a6b 60%,#1d4ed8 100%);
+  --btn-bg:linear-gradient(135deg,#1d4ed8 0%,#2563eb 60%,#3b82f6 100%);
+  --btn-shadow:0 6px 20px rgba(37,99,235,.45);
+  --page-bg:
+    radial-gradient(900px 600px at 8% -5%, rgba(37,99,235,.38), transparent 60%),
+    radial-gradient(800px 560px at 100% 0%, rgba(14,165,233,.20), transparent 60%),
+    radial-gradient(900px 700px at 60% 115%, rgba(29,78,216,.30), transparent 60%),
+    linear-gradient(160deg,#03050a 0%,#070d1c 55%,#04060d 100%);
+  --sidebar-bg:linear-gradient(170deg, rgba(0,0,0,.95) 0%, rgba(4,10,28,.94) 60%, rgba(10,28,80,.90) 100%);
+}
+
+/* ---------- 2. Font: Arial everywhere, bold by role ---------- */
+html, body, body *:not(svg):not(svg *){ font-family:Arial,Helvetica,sans-serif !important; }
+svg text, svg tspan{ font-family:Arial,Helvetica,sans-serif !important; }
+body{ font-size:14px; font-weight:400; }
+h1{ font-size:28px; font-weight:700; letter-spacing:0; }
+h2{ font-size:20px; font-weight:700; letter-spacing:0; }
+h3{ font-size:16px; font-weight:700; letter-spacing:0; }
+h4, h5{ font-size:14px; font-weight:700; }
+.view-head h1{ font-size:28px; font-weight:700; letter-spacing:0; }
+.view-head .sub{ font-size:14px; font-weight:400; }
+.panel-head h2, .modal-head h3{ font-size:16px; font-weight:700; }
+thead th{ font-size:12px; font-weight:700; letter-spacing:.5px; }
+tbody td{ font-size:13px; font-weight:400; }
+label, .field > span, .field label{ font-weight:700; }
+.field{ font-size:13px; font-weight:700; }
+.field input, .field select, .field textarea{ font-weight:400; }
+.btn, button{ font-weight:700; }
+.nav-item{ font-weight:700; font-size:14px; }
+.nav-section-label{ font-weight:700; font-size:11px; }
+.stat-total, .kpi-value-pro, .gauge-value, .fuel-card-qty, .pie-center-value, .kpi-donut-value, .top-vehicle-cost{ font-weight:700; }
+.stat-label, .kpi-title-pro, .fuel-card-title, .stat-title, .viz-card-title, .chart-title-text, .fuel-chart-title,
+.fuel-monthly-title, .fuel-location-title, .kpi-chart-title, .top-vehicles-pie-title, .gauge-label{ font-weight:700; }
+.badge, .exp-badge, .stat-status, .rem-badge{ font-weight:700; }
+
+/* ---------- 3. Page background (animated glow) ---------- */
+html, body{ background:var(--page-bg) fixed; color:var(--text); }
+body::before, body::after{
+  content:""; position:fixed; z-index:0; pointer-events:none; border-radius:50%; filter:blur(70px); opacity:.55;
+}
+body::before{ width:420px; height:420px; left:-80px; top:35%; background:rgba(37,99,235,.28); animation:gfloatA 18s ease-in-out infinite; }
+body::after { width:360px; height:360px; right:-60px; bottom:-60px; background:rgba(56,189,248,.24); animation:gfloatB 22s ease-in-out infinite; }
+html[data-theme="dark"] body::before{ background:rgba(37,99,235,.30); }
+html[data-theme="dark"] body::after { background:rgba(14,165,233,.18); }
+@keyframes gfloatA{ 0%,100%{ transform:translate(0,0) } 50%{ transform:translate(90px,-70px) } }
+@keyframes gfloatB{ 0%,100%{ transform:translate(0,0) } 50%{ transform:translate(-80px,60px) } }
+.app-shell{ position:relative; z-index:1; }
+.content, html[data-theme="dark"] .content{ background:transparent !important; color:var(--text); }
+
+/* ---------- 4. Sidebar ---------- */
+.sidebar, html[data-theme="dark"] .sidebar{
+  background:var(--sidebar-bg) !important;
+  -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+  border-right:1px solid rgba(120,160,255,.18);
+  box-shadow:6px 0 30px rgba(5,15,50,.28);
+}
+.brand-name{ font-weight:700; font-size:15px; }
+.nav-section-label{ color:#7fb4ff; }
+.nav-item{ color:rgba(226,236,255,.78); transition:background .25s, color .25s, transform .25s, box-shadow .25s; }
+.nav-item:hover{ background:rgba(96,165,250,.16); color:#fff; transform:translateX(4px); }
+.nav-item.active{
+  background:linear-gradient(135deg,#2563eb 0%,#3b82f6 100%); color:#fff; font-weight:700;
+  box-shadow:0 6px 18px rgba(37,99,235,.55), 0 0 0 1px rgba(255,255,255,.18) inset;
+}
+.sidebar-foot{ border-top-color:rgba(120,160,255,.18); }
+
+/* ---------- 5. Glass surfaces ---------- */
+.panel, .modal, .info-card, .booking-item, .job-card, .att-card, .user-card, .expiring-row, .stat-card, .gauge-card,
+.fuel-chart-container, .fuel-monthly-container, .fuel-location-container, .top-vehicles-panel, .kanban-col,
+.kpi-card-pro, .kpi-chart-panel, .license-viz-card, .vehicle-cost-trend-panel, .booking-details-panel,
+.top-vehicles-pie-section, .kpi-new-stat-box, .kpi-header-box, .combobox-dropdown, .filter-popup, .vs-list, .vsearch-list,
+.vehicle-ac-dropdown, .kpi-ms-dropdown, .kpi-function-box, .kpi-criteria-box, .kpi-new-formula-box, .kpi-table-container,
+.fuel-card, .rep-result, .lookup-grid, .mat-wrap, .vr-sheet{
+  background:var(--glass) !important;
+  -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+  border:1px solid var(--glass-edge) !important;
+  box-shadow:var(--glass-shadow) !important;
+  color:var(--text);
+}
+.panel{ border-radius:16px; }
+.stat-card{ border-radius:16px; }
+.stat-card::before{ background:linear-gradient(90deg,#1e3a8a 0%,#2563eb 50%,#38bdf8 100%) !important; }
+.kpi-card-pro::before{ background:linear-gradient(90deg,#1e3a8a,#2563eb,#38bdf8); }
+.panel-head{ background:var(--head-bg) !important; color:#fff; border-bottom:none !important; height:auto !important; min-height:44px; }
+.panel-head h2, .panel-head *{ color:#fff; }
+.modal{ background:var(--glass-strong) !important; border-radius:18px; box-shadow:0 24px 70px rgba(5,15,50,.45) !important; }
+.modal-head, html[data-theme="dark"] .modal-head{ background:var(--head-bg) !important; border-bottom:none !important; color:#fff; }
+.modal-head h3, .modal-head *{ color:#fff; }
+.modal-close{ color:#fff !important; opacity:.85; transition:transform .25s, opacity .25s; }
+.modal-close:hover{ opacity:1; transform:rotate(90deg); }
+.modal-backdrop{ background:rgba(4,10,30,.55) !important; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+
+/* Gauge cards keep their meaning (colour edge) on glass */
+.gauge-card.gauge-blue{ border-left:4px solid #2563eb !important; }
+.gauge-card.gauge-green{ border-left:4px solid #10b981 !important; }
+.gauge-card.gauge-amber{ border-left:4px solid #f59e0b !important; }
+.gauge-card.gauge-red{ border-left:4px solid #ef4444 !important; }
+
+/* ---------- 6. Tables ---------- */
+thead th, html[data-theme="dark"] thead th{ background:var(--head-bg) !important; color:#fff !important; border-bottom:none !important; }
+tbody td{ color:var(--text); border-bottom:1px solid var(--line); }
+tbody tr{ transition:background .2s, transform .2s; }
+tbody tr:nth-child(even), html[data-theme="dark"] tbody tr:nth-child(even){ background:var(--row-alt); }
+tbody tr:hover, html[data-theme="dark"] tbody tr:hover{ background:var(--row-hover) !important; }
+.panel-body.table-scroll{ background:transparent; }
+
+/* ---------- 7. Buttons, tabs, chips ---------- */
+.btn-primary, .btn-amber, .btn-start{
+  background:var(--btn-bg) !important; color:#fff !important; border:none;
+  box-shadow:var(--btn-shadow); transition:transform .2s, box-shadow .25s, filter .25s;
+}
+.btn-primary:hover, .btn-amber:hover, .btn-start:hover{ transform:translateY(-2px); box-shadow:0 10px 26px rgba(37,99,235,.5); filter:brightness(1.08); }
+.btn:active, .btn-primary:active, .btn-amber:active, .dash-tab-btn:active, .subtab-btn:active{ transform:translateY(0) scale(.97); }
+.btn{ transition:transform .2s, box-shadow .25s, filter .25s, background .25s; }
+.btn:hover{ filter:brightness(1.06); }
+.btn-approve, .btn-complete{ box-shadow:0 6px 16px rgba(16,185,129,.30); }
+.btn-reject{ box-shadow:0 6px 16px rgba(239,68,68,.30); }
+
+.dash-tabs, html[data-theme="dark"] .dash-tabs{
+  background:var(--glass) !important; -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+  border:1px solid var(--glass-edge); border-radius:999px; padding:8px 14px; box-shadow:var(--glass-shadow);
+}
+.dash-tab-btn, html[data-theme="dark"] .dash-tab-btn, .subtab-btn{
+  background:transparent !important; color:var(--muted) !important; border:1px solid transparent !important; box-shadow:none !important;
+  font-weight:700; transition:background .25s, color .25s, transform .25s, box-shadow .25s;
+}
+.dash-tab-btn:hover:not(.active), .subtab-btn:hover:not(.active){ background:rgba(37,99,235,.12) !important; color:var(--blue-2) !important; transform:translateY(-1px); }
+.dash-tab-btn.active, html[data-theme="dark"] .dash-tab-btn.active, .subtab-btn.active{
+  background:var(--btn-bg) !important; color:#fff !important; box-shadow:var(--btn-shadow) !important; border-color:transparent !important;
+}
+
+.badge-green{ background:rgba(16,185,129,.18); color:#047857; border:1px solid rgba(16,185,129,.35); }
+.badge-amber{ background:rgba(245,158,11,.18); color:#b45309; border:1px solid rgba(245,158,11,.35); }
+.badge-red  { background:rgba(239,68,68,.16);  color:#b91c1c; border:1px solid rgba(239,68,68,.35); }
+html[data-theme="dark"] .badge-green{ color:#6ee7b7; } html[data-theme="dark"] .badge-amber{ color:#fcd34d; } html[data-theme="dark"] .badge-red{ color:#fca5a5; }
+
+/* ---------- 8. Inputs ---------- */
+.field input, .field select, .field textarea, .toolbar input, .filter-search-input, .chart-toolbar select,
+.booking-filters input, .booking-filters select, .combobox-wrap input, .kpi-filter-select, select, textarea,
+input[type=text], input[type=date], input[type=time], input[type=number], input[type=email], input[type=password],
+html[data-theme="dark"] .field input, html[data-theme="dark"] .field select, html[data-theme="dark"] .toolbar input,
+html[data-theme="dark"] .filter-search-input, html[data-theme="dark"] .chart-toolbar select{
+  background:var(--field) !important; color:var(--text) !important;
+  border:1px solid var(--glass-edge) !important; border-radius:10px;
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:border-color .2s, box-shadow .25s, background .25s;
+}
+.toolbar input[type=search], input[type=search]{
+  background:var(--field) !important; color:var(--text) !important; border:1px solid var(--glass-edge) !important; border-radius:999px; padding-left:14px;
+}
+.toolbar input[type=search]::placeholder, input::placeholder{ color:var(--muted); opacity:.8; }
+.field input:focus, .field select:focus, .toolbar input:focus, select:focus, textarea:focus, input:focus{
+  outline:none; border-color:var(--blue-3) !important; box-shadow:0 0 0 4px rgba(59,130,246,.22);
+}
+html[data-theme="dark"] .field input[readonly]{ background:rgba(0,0,0,.35) !important; }
+html[data-theme="dark"] select option{ background:#0e1626; color:#eaf1ff; }
+
+.combobox-item:hover, .combobox-item.highlighted{ background:var(--row-hover); }
+
+/* ---------- 9. Fuel overview: bronze/gold -> blue palette ---------- */
+.fuel-overview{ --ov-navy:#1e3a8a; --ov-ink:#0b1220; --ov-bronze:#0ea5e9; --ov-gold:#60a5fa; --ov-ivory:rgba(255,255,255,.55); --ov-line:rgba(37,99,235,.18); }
+.fuel-overview .fuel-card.diesel{ background:linear-gradient(135deg,#0b1d4d 0%,#1e40af 100%) !important; border-color:rgba(96,165,250,.35) !important; }
+.fuel-overview .fuel-card.petrol{ background:var(--glass) !important; }
+.fuel-overview .fuel-card.diesel .fuel-card-title, .fuel-overview .fuel-card.petrol .fuel-card-title{ color:#7fb4ff; }
+.fuel-overview .fuel-card.petrol .fuel-card-title{ color:var(--blue-2); }
+.fuel-overview .fuel-type-col:hover .fuel-type-bar{ background:linear-gradient(180deg,#38bdf8 0%,#2563eb 100%) !important; }
+.fuel-overview .fuel-type-tooltip .tip-title, .fuel-overview .fuel-monthly-tip-title{ color:#7fb4ff !important; fill:#7fb4ff !important; }
+.fuel-overview .fuel-monthly-line.petrol{ stroke:#38bdf8 !important; } .fuel-overview .fuel-monthly-dot.petrol{ fill:#38bdf8 !important; }
+.fuel-overview .fuel-monthly-line.diesel{ stroke:#1e40af !important; } .fuel-overview .fuel-monthly-dot.diesel{ fill:#1e40af !important; }
+html[data-theme="dark"] .fuel-overview .fuel-monthly-line.diesel{ stroke:#60a5fa !important; } html[data-theme="dark"] .fuel-overview .fuel-monthly-dot.diesel{ fill:#60a5fa !important; }
+html[data-theme="dark"] .fuel-overview .fuel-monthly-line.petrol{ stroke:#38bdf8 !important; } html[data-theme="dark"] .fuel-overview .fuel-monthly-dot.petrol{ fill:#38bdf8 !important; }
+.fuel-overview .fuel-chart-title, .fuel-overview .fuel-monthly-title, .fuel-overview .fuel-location-title{ color:var(--blue-2) !important; }
+html[data-theme="dark"] .fuel-overview .fuel-chart-title, html[data-theme="dark"] .fuel-overview .fuel-monthly-title, html[data-theme="dark"] .fuel-overview .fuel-location-title{ color:#7fb4ff !important; }
+.fuel-overview .pie-center-value{ fill:var(--text); }
+.fuel-overview .fuel-type-bar, html[data-theme="dark"] .fuel-overview .fuel-type-bar{ background:linear-gradient(180deg,#60a5fa 0%,#1e40af 100%); }
+.fuel-overview .fuel-card.petrol .fuel-card-qty, .fuel-overview .fuel-card.petrol .fuel-card-cost{ color:var(--text) !important; }
+
+/* amber accents elsewhere (bars, headings) -> sky/blue */
+.view-head h1{ color:var(--text); }
+#maintenanceContent .view-head h1, #licenseInsuranceContent .view-head h1{ color:var(--muted); font-size:20px; }
+
+/* scrollbars */
+*{ scrollbar-width:thin; scrollbar-color:rgba(59,130,246,.45) transparent; }
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:rgba(59,130,246,.45); border-radius:10px; }
+::-webkit-scrollbar-thumb:hover{ background:rgba(59,130,246,.7); }
+::-webkit-scrollbar-track{ background:transparent; }
+
+/* ---------- 10. Animations ---------- */
+@keyframes gFadeUp{ from{ opacity:0; transform:translateY(16px) } to{ opacity:1; transform:none } }
+@keyframes gFadeIn{ from{ opacity:0 } to{ opacity:1 } }
+@keyframes gPop{ from{ opacity:0; transform:translateY(18px) scale(.96) } to{ opacity:1; transform:none } }
+@keyframes gSlideRow{ from{ opacity:0; transform:translateX(-10px) } to{ opacity:1; transform:none } }
+@keyframes gShimmer{ 0%{ background-position:-200% 0 } 100%{ background-position:200% 0 } }
+
+.view.active{ animation:gFadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+.modal-backdrop.open{ animation:gFadeIn .25s ease both; }
+.modal-backdrop.open .modal{ animation:gPop .35s cubic-bezier(.2,.8,.3,1) both; }
+
+/* entrance animations only on view / modal changes, so the 30s live refresh never flickers */
+
+/* hover lift */
+.stat-card, .gauge-card, .kpi-card-pro, .job-card, .user-card, .booking-item, .fuel-card, .license-viz-card, .info-card{
+  transition:transform .3s cubic-bezier(.2,.7,.3,1), box-shadow .3s, border-color .3s;
+}
+.stat-card:hover, .gauge-card:hover, .kpi-card-pro:hover, .job-card:hover, .user-card:hover, .booking-item:hover, .fuel-card:hover, .license-viz-card:hover, .info-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 16px 40px rgba(37,99,235,.22), 0 1px 0 rgba(255,255,255,.6) inset !important;
+  border-color:rgba(59,130,246,.45) !important;
+}
+.row-actions button{ transition:transform .2s, opacity .2s; } .row-actions button:hover{ transform:scale(1.25); }
+.skeleton-loader, .skeleton-text{
+  background:linear-gradient(90deg, rgba(148,163,184,.15) 25%, rgba(59,130,246,.25) 50%, rgba(148,163,184,.15) 75%) !important;
+  background-size:200% 100%; animation:gShimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+@media (max-width:900px){
+  body::before, body::after{ display:none; }
+  .dash-tabs{ border-radius:18px; }
+}

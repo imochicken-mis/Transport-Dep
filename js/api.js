@@ -73,6 +73,17 @@ const Api = {
     });
   },
 
+  // ---- password tools on the login page (no session token needed) ----
+  changePassword(username, oldPassword, newPassword) {
+    return this._post({ sheet: "Users", action: "changePassword", data: { username, oldPassword, newPassword } });
+  },
+  forgotPassword(username) {
+    return this._post({ sheet: "Users", action: "forgotPassword", data: { username } });
+  },
+  resetPassword(username, code, newPassword) {
+    return this._post({ sheet: "Users", action: "resetPassword", data: { username, code, newPassword } });
+  },
+
   async ping() {
     try {
       await this.list("Vehicles");

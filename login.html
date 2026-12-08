@@ -78,6 +78,15 @@ body{ overflow:hidden; position:relative; }
   .login-hero{ display:none; }
 }
 
+  .login-links{ display:flex; justify-content:space-between; gap:10px; margin-top:12px; font-size:13px; }
+  .login-links a{ color:#00245E; font-weight:bold; text-decoration:none; }
+  .login-links a:hover{ text-decoration:underline; }
+  .pw-hint{ font-size:13px; color:#1e293b; margin:0 0 12px; }
+  .pw-msg{ font-size:13px; min-height:18px; margin:8px 0 6px; color:var(--red); }
+  .pw-msg.ok{ color:#15803d; font-weight:bold; }
+  .pw-panel .field + .field{ margin-top:10px; }
+  .pw-panel .btn{ margin-top:4px; }
+
   /* Password eye hover effect */
   #togglePassword:hover {
     transform: scale(1.1);
@@ -98,7 +107,7 @@ body{ overflow:hidden; position:relative; }
       <span class="brand-name">Imo Chicken & Agro (Pvt) Ltd</span>
     </div>
     <h1>Login</h1>
-    <p class="sub">Transport Department</p>
+    <p class="sub">Transport & Automobile Department</p>
 
     <form id="loginForm">
       <label class="field">
@@ -120,7 +129,39 @@ body{ overflow:hidden; position:relative; }
 </label>
       <p id="loginError"></p>
       <button class="btn btn-primary" type="submit">Log in</button>
+      <div class="login-links"><a href="#" id="linkForgot">Forgot password?</a><a href="#" id="linkChange">Change password</a></div>
       <h3>© 2026 MIS Dep. All rights reserved.</h3>
+    </form>
+
+    <!-- Change password (needs the current password) -->
+    <form id="changeForm" class="pw-panel" style="display:none;" autocomplete="off">
+      <h1>Change password</h1>
+      <p class="pw-hint">Enter your current password and choose a new one.</p>
+      <label class="field"><span>Username</span><input type="text" id="cpUser" autocomplete="username" required></label>
+      <label class="field"><span>Current password</span><input type="password" id="cpOld" autocomplete="current-password" required></label>
+      <label class="field"><span>New password <small>(min 8 characters, letters + numbers)</small></span><input type="password" id="cpNew" autocomplete="new-password" required></label>
+      <label class="field"><span>Confirm new password</span><input type="password" id="cpNew2" autocomplete="new-password" required></label>
+      <p class="pw-msg" id="cpMsg"></p>
+      <button class="btn btn-primary" type="submit" id="cpBtn">Change password</button>
+      <div class="login-links"><a href="#" class="backLogin">← Back to login</a></div>
+    </form>
+
+    <!-- Forgot password: step 1 = send code, step 2 = enter code + new password -->
+    <form id="forgotForm" class="pw-panel" style="display:none;" autocomplete="off">
+      <h1>Forgot password</h1>
+      <div id="fpStep1">
+        <p class="pw-hint">Enter your username. We will email a 6-digit code to the email address saved on your account.</p>
+        <label class="field"><span>Username</span><input type="text" id="fpUser" autocomplete="username" required></label>
+      </div>
+      <div id="fpStep2" style="display:none;">
+        <p class="pw-hint" id="fpSent"></p>
+        <label class="field"><span>6-digit code</span><input type="text" id="fpCode" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="one-time-code" style="letter-spacing:6px; font-size:20px; text-align:center;"></label>
+        <label class="field"><span>New password <small>(min 8 characters, letters + numbers)</small></span><input type="password" id="fpNew" autocomplete="new-password"></label>
+        <label class="field"><span>Confirm new password</span><input type="password" id="fpNew2" autocomplete="new-password"></label>
+      </div>
+      <p class="pw-msg" id="fpMsg"></p>
+      <button class="btn btn-primary" type="submit" id="fpBtn">Send code</button>
+      <div class="login-links"><a href="#" id="fpResend" style="display:none;">Send a new code</a><a href="#" class="backLogin">← Back to login</a></div>
     </form>
   </div>
 
@@ -153,12 +194,85 @@ body{ overflow:hidden; position:relative; }
     });
   }
 
+  // ---------- Change password / Forgot password ----------
+  const $ = (id) => document.getElementById(id);
+  const headBits = document.querySelectorAll(".login-card > h1, .login-card > p.sub");
+  function showPanel(which) {            // "login" | "change" | "forgot"
+    $("loginForm").style.display = which === "login" ? "" : "none";
+    $("changeForm").style.display = which === "change" ? "" : "none";
+    $("forgotForm").style.display = which === "forgot" ? "" : "none";
+    headBits.forEach((el) => { el.style.display = which === "login" ? "" : "none"; });
+    ["cpMsg", "fpMsg"].forEach((id) => { $(id).textContent = ""; $(id).className = "pw-msg"; });
+    if (which === "change") $("cpUser").value = $("username").value;
+    if (which === "forgot") { $("fpUser").value = $("username").value; fpStep(1); }
+  }
+  function msg(id, text, ok) { const el = $(id); el.textContent = text; el.className = "pw-msg" + (ok ? " ok" : ""); }
+  function pwProblem(p) {
+    if (p.length < 8) return "The new password must be at least 8 characters.";
+    if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return "The new password needs both letters and numbers.";
+    return "";
+  }
+  $("linkChange").addEventListener("click", (e) => { e.preventDefault(); showPanel("change"); });
+  $("linkForgot").addEventListener("click", (e) => { e.preventDefault(); showPanel("forgot"); });
+  document.querySelectorAll(".backLogin").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showPanel("login"); }));
+
+  $("changeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const u = $("cpUser").value.trim(), o = $("cpOld").value, n = $("cpNew").value, n2 = $("cpNew2").value;
+    if (n !== n2) return msg("cpMsg", "The two new passwords do not match.");
+    if (n === o) return msg("cpMsg", "The new password must be different from the current one.");
+    const bad = pwProblem(n); if (bad) return msg("cpMsg", bad);
+    $("cpBtn").disabled = true; msg("cpMsg", "Saving…");
+    try {
+      await Api.changePassword(u, o, n);
+      $("username").value = u; $("password").value = "";
+      ["cpOld", "cpNew", "cpNew2"].forEach((id) => { $(id).value = ""; });
+      showPanel("login"); $("loginError").style.color = "#15803d"; $("loginError").textContent = "Password changed. Please log in with the new password.";
+    } catch (err) { msg("cpMsg", err.message); }
+    $("cpBtn").disabled = false;
+  });
+
+  let fpStepNo = 1;
+  function fpStep(n) {
+    fpStepNo = n;
+    $("fpStep1").style.display = n === 1 ? "" : "none"; $("fpStep2").style.display = n === 2 ? "" : "none";
+    $("fpBtn").textContent = n === 1 ? "Send code" : "Change password"; $("fpResend").style.display = n === 2 ? "" : "none";
+  }
+  async function sendCode() {
+    const u = $("fpUser").value.trim(); if (!u) return msg("fpMsg", "Please enter your username.");
+    $("fpBtn").disabled = true; msg("fpMsg", "Sending the code…");
+    try {
+      const r = await Api.forgotPassword(u);
+      $("fpSent").textContent = "A 6-digit code was sent to " + (r.masked || "your email") + ". It is valid for 10 minutes.";
+      fpStep(2); msg("fpMsg", ""); $("fpCode").focus();
+    } catch (err) { msg("fpMsg", err.message); }
+    $("fpBtn").disabled = false;
+  }
+  $("fpCode").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 6); });
+  $("fpResend").addEventListener("click", (e) => { e.preventDefault(); sendCode(); });
+  $("forgotForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (fpStepNo === 1) return sendCode();
+    const u = $("fpUser").value.trim(), code = $("fpCode").value, n = $("fpNew").value, n2 = $("fpNew2").value;
+    if (code.length !== 6) return msg("fpMsg", "Please enter the 6-digit code from your email.");
+    if (n !== n2) return msg("fpMsg", "The two passwords do not match.");
+    const bad = pwProblem(n); if (bad) return msg("fpMsg", bad);
+    $("fpBtn").disabled = true; msg("fpMsg", "Saving…");
+    try {
+      await Api.resetPassword(u, code, n);
+      $("username").value = u; $("password").value = "";
+      ["fpCode", "fpNew", "fpNew2"].forEach((id) => { $(id).value = ""; });
+      showPanel("login"); $("loginError").style.color = "#15803d"; $("loginError").textContent = "Password changed. Please log in with the new password.";
+    } catch (err) { msg("fpMsg", err.message); }
+    $("fpBtn").disabled = false;
+  });
+
   document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const username = document.getElementById("username").value.trim();
     const password = document.getElementById("password").value;
     const errorEl = document.getElementById("loginError");
-    errorEl.textContent = "Checking…";
+    errorEl.style.color = ""; errorEl.textContent = "Checking…";
     try {
       const res = await Api.login(username, password);
       if (res.success) {

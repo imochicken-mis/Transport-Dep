@@ -596,7 +596,7 @@ thead th{
   backdrop-filter:blur(6px);
   align-items:center;
   justify-content:center;
-  z-index:50;
+  z-index:2000;
   padding:20px;
 }
 .modal-backdrop.open{ display:flex; }
@@ -4344,7 +4344,7 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 .vehicle-photo-thumb:hover{ transform:scale(1.04); box-shadow:0 4px 14px rgba(0,0,0,.25); }
 
 .lightbox{
-  display:none; position:fixed; inset:0; z-index:200;
+  display:none; position:fixed; inset:0; z-index:3000;
   background:rgba(8,12,20,.88);
   -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
   align-items:center; justify-content:center;
@@ -4413,8 +4413,8 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 }
 
 .kpi-new-left {
-  flex: 1.2;
-  min-width: 250px;
+  flex: 2.4;
+  min-width: 320px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -4505,8 +4505,8 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 }
 
 .kpi-new-right {
-  flex: 1.5;
-  min-width: 300px;
+  flex: 1;
+  min-width: 240px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -4621,3 +4621,189 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 [data-theme="dark"] .kb-preview.ok{ background:rgba(59,130,246,.15); border-color:#2d4a85; color:#bfdbfe; }
 [data-theme="dark"] .kpi-mgr-pill.on{ background:rgba(34,197,94,.2); color:#86efac; } [data-theme="dark"] .kpi-mgr-pill.off{ background:#334155; color:#cbd5e1; }
 @media (max-width:640px){ .kb-filter-row{ grid-template-columns:1fr 1fr; } }
+
+/* ---- Vehicle report preview (Vehicle Master → Print) ---- */
+.vprint-btn{ white-space:nowrap; padding:4px 10px; font-size:12px; background:#eef1f7; color:#333; }
+.vprint-btn:hover{ background:#dfe6f3; }
+[data-theme="dark"] .vprint-btn{ background:#334155; color:#e2e8f0; }
+[data-theme="dark"] .vprint-btn:hover{ background:#3f4f68; }
+.vr-modal{ max-width:920px !important; width:100%; max-height:94vh !important; display:flex; flex-direction:column; }
+.vr-modal .modal-head{ flex-wrap:wrap; gap:10px; }
+.vr-actions{ display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap; }
+.vr-actions .btn{ padding:6px 14px; font-size:13px; }
+.vr-stage{ overflow:auto; background:#d7dde8; padding:18px; flex:1; min-height:0; }
+.vr-sheet{ width:794px; max-width:none; margin:0 auto; background:#fff; padding:34px 38px; box-shadow:0 6px 24px rgba(0,0,0,.25); color:#1b2430; }
+.vr-loading{ padding:60px 0; text-align:center; color:#5b6573; font-family:Arial,sans-serif; }
+[data-theme="dark"] .vr-stage{ background:#0b1220; }
+@media (max-width:860px){ .vr-stage{ padding:10px; } .vr-sheet{ zoom:.82; } }
+@media (max-width:640px){ .vr-sheet{ zoom:.5; } }
+
+/* Accept job — Inspection Yes / No */
+.yn-group{ display:flex; gap:10px; margin-top:6px; }
+.yn-opt{ display:flex !important; flex-direction:row !important; align-items:center; gap:8px; padding:9px 18px; border:1px solid var(--line); border-radius:10px; cursor:pointer; font-size:14px; font-weight:600; background:var(--card); }
+.yn-opt input{ width:18px; height:18px; margin:0; accent-color:var(--steel); }
+.yn-opt:has(input:checked){ border-color:var(--steel); background:rgba(46,82,102,.10); }
+[data-theme="dark"] .yn-opt:has(input:checked){ background:rgba(56,189,248,.14); }
+
+/* Workshop Jobs report: Run Report → preview with downloads above the table */
+#jobReportModal .modal{ transition:max-width .2s ease; max-height:92vh; overflow:auto; }
+#jobReportModal.wide .modal{ max-width:1000px !important; }
+.rep-filter-actions{ margin-top:18px; display:flex; }
+.rep-filter-actions .btn{ flex:1; }
+.rep-result{ margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+.rep-toolbar{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+.rep-title{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rep-title b{ font-size:15px; } .rep-title span{ font-size:12.5px; color:var(--muted); }
+.rep-actions{ display:flex; gap:8px; margin-left:auto; }
+.rep-actions .btn{ padding:7px 16px; font-size:13px; }
+.rep-actions .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+.rep-table{ max-height:48vh; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+
+/* ---- Workshop Jobs report: window fits the display; filters on one row; report fills the rest ---- */
+#jobReportModal .modal.rep-modal{
+  width:min(1200px, 96vw); max-width:min(1200px, 96vw) !important;
+  height:92vh; max-height:92vh;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#jobReportModal .rep-body{ display:flex !important; flex-direction:column; flex:1; min-height:0; gap:14px; overflow:hidden; }
+.rep-filter-row{ display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+.rep-filter-row .field{ flex:0 1 190px; min-width:140px; margin:0 !important; }
+.rep-filter-row .rep-run{ margin-left:auto; padding:9px 26px; }
+#jobReportModal .rep-result{ margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; border-top:1px solid var(--line); padding-top:12px; }
+#jobReportModal .rep-result[style*="display: none"], #jobReportModal .rep-result[style*="display:none"]{ display:none !important; }
+#jobReportModal .rep-table{ flex:1; min-height:0; max-height:none; overflow:auto; }
+.rep-filter-actions{ display:none; }
+
+/* ---- Report windows (Trip / Attendance / Fuel / License / … ): same layout as Workshop Jobs ---- */
+.modal.rep-modal{
+  width:min(1200px, 96vw); max-width:min(1200px, 96vw) !important;
+  height:92vh; max-height:92vh;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.modal.rep-modal .rep-body{ display:flex !important; flex-direction:column; flex:1; min-height:0; gap:14px; overflow:hidden; }
+.modal.rep-modal .rep-result{ margin-top:0; flex:1; min-height:0; display:flex; flex-direction:column; border-top:1px solid var(--line); padding-top:12px; }
+.modal.rep-modal .rep-result[style*="display: none"], .modal.rep-modal .rep-result[style*="display:none"]{ display:none !important; }
+.modal.rep-modal .rep-table{ flex:1; min-height:0; max-height:none; overflow:auto; }
+.rep-filter-row #genRepEmpFilters{ display:contents; }
+.rep-filter-row #genRepEmpFilters[style*="display: none"]{ display:none !important; }
+
+/* ---- searchable vehicle picker (report windows) ---- */
+.vsearch{ position:relative; }
+.vsearch input[type="text"]{ width:100%; margin-top:6px; padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:var(--body); background:var(--card); color:var(--text); }
+.vsearch-list{ display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:60; max-height:240px; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 24px rgba(0,0,0,.18); padding:4px; }
+.vs-item{ padding:8px 10px; border-radius:6px; cursor:pointer; font-size:13.5px; font-family:var(--mono); }
+.vs-item:hover, .vs-item.on{ background:rgba(46,82,102,.12); }
+.vs-all{ font-family:var(--body); font-weight:700; color:var(--steel); border-bottom:1px solid var(--line); border-radius:6px 6px 0 0; margin-bottom:2px; }
+.vs-empty{ padding:10px; font-size:13px; color:var(--muted); }
+.rep-filter-row .vsearch-field{ flex:0 1 230px; min-width:180px; }
+[data-theme="dark"] .vs-item:hover, [data-theme="dark"] .vs-item.on{ background:rgba(56,189,248,.16); }
+
+/* ---- Complete Job: used materials table ---- */
+.mat-wrap{ border:1px solid var(--line); border-radius:10px; overflow-x:auto; margin-top:6px; }
+.mat-table{ width:100%; border-collapse:collapse; font-size:13.5px; min-width:560px; }
+.mat-table th{ text-align:left; padding:8px 10px; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); background:var(--bg); border-bottom:1px solid var(--line); }
+.mat-table td{ padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.mat-table tfoot td{ font-weight:700; border-bottom:none; background:var(--bg); }
+.mat-table input{ width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font-size:13.5px; font-family:var(--body); background:var(--card); color:var(--text); }
+.mat-table .mat-sno{ width:46px; text-align:center; font-weight:700; color:var(--muted); }
+.mat-table .mat-qty{ width:84px; } .mat-table .mat-price{ width:120px; }
+.mat-table .mat-total{ text-align:right; font-family:var(--mono); white-space:nowrap; }
+.mat-del{ border:none; background:none; color:#dc2626; cursor:pointer; font-size:14px; padding:2px 6px; }
+.mat-add{ margin-top:8px; border:1px dashed var(--steel); background:none; color:var(--steel); padding:6px 16px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; }
+.mat-add:hover{ background:rgba(46,82,102,.08); }
+
+/* ---- Workshop board: priority filter (Pending / In Progress) ---- */
+.kb-prio-filter{ display:flex; gap:6px; flex-wrap:wrap; padding:8px 10px; border-bottom:1px solid var(--line); background:var(--card); }
+.kb-prio-btn{ display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--muted); font-size:12px; font-weight:700; cursor:pointer; font-family:var(--body); }
+.kb-prio-btn i{ font-style:normal; font-size:11px; font-weight:700; opacity:.8; }
+.kb-prio-btn:hover{ border-color:var(--steel); }
+.kb-prio-btn.on{ color:#fff; border-color:transparent; background:var(--steel); }
+.kb-prio-btn.on.p-high{ background:#dc2626; } .kb-prio-btn.on.p-medium{ background:#d97706; } .kb-prio-btn.on.p-low{ background:#16a34a; }
+
+/* ---- Workshop board: Completed column period filter (one row: period + from + to) ---- */
+.kb-done-filter{ display:flex; gap:6px; padding:8px 10px; border-bottom:1px solid var(--line); background:var(--card); align-items:center; }
+.kb-done-filter select, .kb-done-filter input[type="date"]{ flex:1 1 0; min-width:0; padding:5px 6px; border:1px solid var(--line); border-radius:8px; font-size:11.5px; font-family:var(--body); background:var(--card); color:var(--text); }
+.kb-done-filter select{ flex:1.25 1 0; font-weight:600; }
+.kb-done-filter select:focus, .kb-done-filter input:focus{ outline:2px solid var(--steel); outline-offset:0; }
+
+/* ==================================================================
+   Fuel + Lubricant overview — classic, professional look
+   Palette: ink navy #1F3556 · bronze #A67C37 · warm ivory · slate greys
+   Type: Georgia (figures, titles) with Segoe UI / Arial for labels
+   ================================================================== */
+.fuel-overview{ --ov-navy:#1F3556; --ov-ink:#14233B; --ov-bronze:#A67C37; --ov-gold:#C9A25A; --ov-ivory:#FBF8F1; --ov-line:#D9DEE7;
+  font-family:"Segoe UI", Arial, Helvetica, sans-serif; }
+
+/* cards */
+.fuel-overview .fuel-card{ border-radius:10px; box-shadow:0 1px 3px rgba(20,35,59,.10), 0 6px 16px rgba(20,35,59,.06); border:1px solid var(--ov-line); border-left-width:1px; }
+.fuel-overview .fuel-card::after{ display:none; }
+.fuel-overview .fuel-card:hover{ box-shadow:0 2px 6px rgba(20,35,59,.14), 0 10px 22px rgba(20,35,59,.10); }
+.fuel-overview .fuel-card.diesel{ background:linear-gradient(135deg, #14233B 0%, #1F3556 100%); border-color:#14233B; }
+.fuel-overview .fuel-card.petrol{ background:var(--ov-ivory); border-color:#E3D7BC; }
+.fuel-overview .fuel-card-title{ font-family:Georgia, "Times New Roman", serif; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.fuel-overview .fuel-card-qty{ font-family:Georgia, "Times New Roman", serif; font-size:25px; font-weight:700; letter-spacing:.01em; }
+.fuel-overview .fuel-card-cost{ font-family:"Segoe UI", Arial, sans-serif; font-size:12.5px; font-weight:600; letter-spacing:.03em; }
+.fuel-overview .fuel-card.diesel .fuel-card-title{ color:#C9A25A; }
+.fuel-overview .fuel-card.diesel .fuel-card-qty{ color:#FFFFFF; }
+.fuel-overview .fuel-card.diesel .fuel-card-cost{ color:#D9DEE7; }
+.fuel-overview .fuel-card.petrol .fuel-card-title{ color:var(--ov-bronze); }
+.fuel-overview .fuel-card.petrol .fuel-card-qty{ color:var(--ov-navy); }
+.fuel-overview .fuel-card.petrol .fuel-card-cost{ color:#6B7280; }
+
+/* chart panels */
+.fuel-overview .fuel-chart-container, .fuel-overview .fuel-monthly-container, .fuel-overview .fuel-location-container{
+  border-radius:10px; border:1px solid var(--ov-line); box-shadow:0 1px 3px rgba(20,35,59,.10), 0 6px 16px rgba(20,35,59,.05); }
+.fuel-overview .fuel-chart-title, .fuel-overview .fuel-monthly-title, .fuel-overview .fuel-location-title{
+  font-family:Georgia, "Times New Roman", serif; font-size:11.5px; font-weight:700; color:var(--ov-navy); letter-spacing:.14em; text-transform:uppercase; }
+.fuel-overview .fuel-monthly-head select{ border:1px solid var(--ov-line); border-radius:6px; color:var(--ov-navy); background:#fff; font-family:"Segoe UI", Arial, sans-serif; }
+
+/* bars */
+.fuel-overview .fuel-type-bar{ background:linear-gradient(180deg, #2E4B78 0%, #1F3556 100%); border-radius:3px 3px 0 0; }
+.fuel-overview .fuel-type-col:hover .fuel-type-bar{ background:linear-gradient(180deg, #C9A25A 0%, #A67C37 100%); box-shadow:0 0 10px rgba(166,124,55,.35); }
+.fuel-overview .fuel-type-tooltip{ background:#14233B; font-family:"Segoe UI", Arial, sans-serif; border-radius:6px; }
+.fuel-overview .fuel-type-tooltip::after{ border-top-color:#14233B; }
+.fuel-overview .fuel-type-tooltip .tip-title{ color:#C9A25A; font-family:Georgia, serif; letter-spacing:.08em; }
+
+/* lines + tooltips */
+.fuel-overview .fuel-monthly-line.diesel{ stroke:#1F3556; stroke-width:2.2; }
+.fuel-overview .fuel-monthly-line.petrol{ stroke:#A67C37; stroke-width:2.2; }
+.fuel-overview .fuel-monthly-dot.diesel{ fill:#1F3556; }
+.fuel-overview .fuel-monthly-dot.petrol{ fill:#A67C37; }
+.fuel-overview .fuel-monthly-axis{ font-family:"Segoe UI", Arial, sans-serif; fill:#6B7280; }
+.fuel-overview .fuel-monthly-tip-title{ fill:#C9A25A; font-family:Georgia, serif; }
+.fuel-overview .fuel-monthly-tip-row{ fill:#C5CCD8; font-family:"Segoe UI", Arial, sans-serif; }
+.fuel-overview .fuel-monthly-tip-value{ font-family:"Segoe UI", Arial, sans-serif; }
+.fuel-overview .fuel-monthly-legend, .fuel-overview .fuel-location-legend{ font-family:"Segoe UI", Arial, sans-serif; color:#5B6573; }
+.fuel-overview .fuel-monthly-legend .swatch{ border-radius:50%; }
+.fuel-overview .pie-center-value{ font-family:Georgia, "Times New Roman", serif; fill:#1F3556; }
+.fuel-overview .pie-center-label{ font-family:"Segoe UI", Arial, sans-serif; fill:#6B7280; letter-spacing:.12em; }
+
+/* dark mode */
+[data-theme="dark"] .fuel-overview .fuel-card.petrol{ background:#1b2433; border-color:#4a3d22; }
+[data-theme="dark"] .fuel-overview .fuel-card.petrol .fuel-card-title{ color:#C9A25A; }
+[data-theme="dark"] .fuel-overview .fuel-card.petrol .fuel-card-qty{ color:#F1F5F9; }
+[data-theme="dark"] .fuel-overview .fuel-card.petrol .fuel-card-cost{ color:#9FB0C7; }
+[data-theme="dark"] .fuel-overview .fuel-card.diesel{ background:linear-gradient(135deg, #0f1c33 0%, #1F3556 100%); border-color:#2b466f; }
+[data-theme="dark"] .fuel-overview .fuel-chart-title, [data-theme="dark"] .fuel-overview .fuel-monthly-title, [data-theme="dark"] .fuel-overview .fuel-location-title{ color:#C9A25A; }
+[data-theme="dark"] .fuel-overview .fuel-type-bar{ background:linear-gradient(180deg, #5C82B8 0%, #2E4B78 100%); }
+[data-theme="dark"] .fuel-overview .fuel-monthly-line.diesel{ stroke:#7FA3D6; } [data-theme="dark"] .fuel-overview .fuel-monthly-dot.diesel{ fill:#7FA3D6; }
+[data-theme="dark"] .fuel-overview .fuel-monthly-line.petrol{ stroke:#C9A25A; } [data-theme="dark"] .fuel-overview .fuel-monthly-dot.petrol{ fill:#C9A25A; }
+[data-theme="dark"] .fuel-overview .pie-center-value{ fill:#F1F5F9; }
+[data-theme="dark"] .fuel-overview .fuel-monthly-head select{ background:#0f172a; color:#E6EDF7; border-color:#334155; }
+
+/* ---- Fuel / Lubricant: period filter right beside the search box ---- */
+.toolbar .tb-left{ display:flex; align-items:center; gap:10px; flex:1 1 auto; min-width:0; flex-wrap:wrap; }
+.toolbar .tb-left input[type=search]{ flex:0 1 260px; }
+.toolbar .tb-left .tdf{ flex:0 1 460px; padding:0; border:none; background:transparent; }
+.toolbar .tb-left .tdf select, .toolbar .tb-left .tdf input[type="date"]{ padding:8px 10px; font-size:13px; }
+
+/* ---- Settings: public form links ---- */
+.form-link-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 0; border-bottom:1px solid var(--line); }
+.form-link-row:last-child{ border-bottom:none; }
+.form-link-info{ display:flex; flex-direction:column; gap:2px; flex:0 0 230px; min-width:180px; }
+.form-link-input{ flex:1 1 320px; min-width:200px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font-size:13px; background:var(--card); color:var(--text); }
+
+/* ---- User Settings: email field next to password ---- */
+.user-card-head{ flex-wrap:wrap; gap:10px; }
+.user-card-head .user-pwd-field{ display:flex; flex-direction:column; gap:4px; font-size:12px; }
+.user-card-head .email-input{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; min-width:220px; font-size:13px; }

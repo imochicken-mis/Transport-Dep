@@ -1,6 +1,6 @@
 // ===============================================
-// 1) Apps Script eka Deploy karapu weladin methanata
-//    Web App URL eka paste karanna.
+// 1) After deploying the Apps Script,
+//    paste the Web App URL here.
 //    Example: https://script.google.com/macros/s/AKfycb.../exec
 // ===============================================
 

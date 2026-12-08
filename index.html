@@ -10,8 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
 
-<link rel="stylesheet" href="css/style.css">
-</head>
+<link rel="stylesheet" href="css/style.css"></head>
 <body>
   <!-- ✅ Sidebar Tooltip Container -->
   <div id="sidebar-tooltip" class="sidebar-tooltip"></div>
@@ -50,18 +49,22 @@
     <nav class="nav">
   <button class="nav-item active" data-view="dashboard" data-tooltip="Dashboard"><span class="ico">📊</span>Dashboard</button>
 
-  <div class="nav-section-label">Data Entry</div>
+  <div class="nav-section-label">Transport Dep</div>
   <button class="nav-item" data-view="vehicles" data-tooltip="Vehicle Master"><span class="ico">🚗</span>Vehicle Master</button>
-  <button class="nav-item" data-view="employees" data-tooltip="Employees"><span class="ico">👨‍✈️</span>Employees</button>
   <button class="nav-item" data-view="fuel" data-tooltip="Fuel Management"><span class="ico">⛽</span>Fuel Management</button>
-  <button class="nav-item" data-view="Lubricant" data-tooltip="Lubricant Management"><span class="ico">🛢️</span>Lubricant Management</button>
-  <button class="nav-item" data-view="maintenance" data-tooltip="Service & Maintenance"><span class="ico">🔧</span>Service & Maintenance</button>
   <button class="nav-item" data-view="licenseInsurance" data-tooltip="License & Insurance"><span class="ico">🛡️</span>License & Insurance</button>
-  <button class="nav-item" data-view="Accident" data-tooltip="Accident Recorder"><span class="ico">⚠️</span>Accident Recorder</button>
   <button class="nav-item" data-view="bookings" data-tooltip="Vehicle Booking"><span class="ico">📅</span>Vehicle Booking</button>
   <button class="nav-item" data-view="tripInfo" data-tooltip="Trip Information"><span class="ico">🛣️</span>Trip Information</button>
   <button class="nav-item" data-view="jobrequests" data-tooltip="Job Request"><span class="ico">📝</span>Job Request</button>
+  <button class="nav-item" data-view="Accident" data-tooltip="Accident Recorder"><span class="ico">⚠️</span>Accident Recorder</button>
+
+  <div class="nav-section-label">Automobile Dep</div>
   <button class="nav-item" data-view="jobcards" data-tooltip="Job Cards"><span class="ico">🛠️</span>Workshop Jobs</button>
+  <button class="nav-item" data-view="Lubricant" data-tooltip="Lubricant Management"><span class="ico">🛢️</span>Lubricant Management</button>
+  <button class="nav-item" data-view="maintenance" data-tooltip="Service & Maintenance"><span class="ico">🔧</span>Service & Maintenance</button>
+
+  <div class="nav-section-label">Employees</div>
+  <button class="nav-item" data-view="employees" data-tooltip="Employees"><span class="ico">👨‍✈️</span>Employees</button>
   <button class="nav-item" data-view="attendance" data-tooltip="Attendance"><span class="ico">⏱️</span>Attendance</button>
   </nav>
         <div class="sidebar-foot">
@@ -580,6 +583,21 @@
   </main>
 </div>
 
+<!-- Vehicle report preview (Vehicle Master → Print) -->
+<div class="modal-backdrop" id="vehicleReportBackdrop">
+  <div class="modal vr-modal">
+    <div class="modal-head">
+      <h3 id="vehicleReportTitle">Vehicle Report</h3>
+      <div class="vr-actions">
+        <button type="button" class="btn btn-primary" id="vehicleReportPrintBtn">🖨 Print</button>
+        <button type="button" class="btn btn-amber" id="vehicleReportPdfBtn">⬇ Save as PDF</button>
+        <button class="modal-close" id="vehicleReportClose" type="button">✕</button>
+      </div>
+    </div>
+    <div class="vr-stage"><div class="vr-sheet" id="vehicleReportSheet"></div></div>
+  </div>
+</div>
+
 <!-- KPI Builder / manager (admin) -->
 <div class="modal-backdrop" id="kpiBuilderBackdrop">
   <div class="modal kpi-builder-modal">
@@ -625,33 +643,27 @@
     <form id="modalForm" class="modal-body"></form>
   </div>
 </div>
-<!-- Report Download Modal -->
+<!-- Booking Report Modal (same layout as the Fuel / License reports) -->
 <div class="modal-backdrop" id="reportModalBackdrop">
-  <div class="modal" style="max-width: 400px;">
+  <div class="modal rep-modal">
     <div class="modal-head">
-      <h3>📄 Download Booking Report</h3>
+      <h3>📄 Vehicle Booking Report</h3>
       <button class="modal-close" id="closeReportModalBtn">✕</button>
     </div>
-    <div class="modal-body">
-      <label class="field">
-        <span>From Date</span>
-        <input type="date" id="reportFromDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>To Date</span>
-        <input type="date" id="reportToDate">
-      </label>
-      <div style="display: flex; gap: 10px; margin-top: 15px;">
-        <button class="btn btn-primary" id="downloadCsvBtn" style="flex: 1;">Download CSV</button>
-        <button class="btn btn-amber" id="downloadPdfBtn" style="flex: 1;">Download PDF</button>
+    <div class="modal-body rep-body">
+      <div class="rep-filter-row">
+        <label class="field"><span>From Date</span><input type="date" id="reportFromDate"></label>
+        <label class="field"><span>To Date</span><input type="date" id="reportToDate"></label>
+        <button type="button" class="btn btn-primary rep-run" id="runBookingReportBtn">Run Report</button>
       </div>
+      <div id="reportModalBackdropResult" class="rep-result" style="display:none;"></div>
     </div>
   </div>
 </div>
 
 <!-- Job Completion Modal -->
 <div class="modal-backdrop" id="completeJobModal">
-  <div class="modal" style="max-width: 450px;">
+  <div class="modal" style="max-width: 760px;">
     <div class="modal-head">
       <h3>✔ Complete Job</h3>
       <button class="modal-close" onclick="document.getElementById('completeJobModal').classList.remove('open')">✕</button>
@@ -659,10 +671,17 @@
     <div class="modal-body">
       <p class="hint" style="margin-bottom: 15px;">Job No: <b id="completeJobNo" style="color:var(--navy); font-size:14px;"></b></p>
       
-      <label class="field">
-        <span>Final Cost (Rs.)</span>
-        <input type="number" id="completeJobCost" placeholder="e.g. 15000">
-      </label>
+      <div class="field mat-field">
+        <span>Used Materials</span>
+        <div class="mat-wrap">
+          <table class="mat-table">
+            <thead><tr><th>S/No</th><th>Material</th><th>Qty</th><th>Unit price (Rs.)</th><th>Total cost (Rs.)</th><th></th></tr></thead>
+            <tbody id="matBody"></tbody>
+            <tfoot><tr><td colspan="4" style="text-align:right;">Total</td><td id="matGrand">0.00</td><td></td></tr></tfoot>
+          </table>
+        </div>
+        <button type="button" class="mat-add" id="matAddBtn">+ Add row</button>
+      </div>
       
       <label class="field" style="margin-top: 10px;">
         <span>Final Remarks (Work Done)</span>
@@ -691,7 +710,7 @@
       
       <label class="field">
         <span>Assigned Mechanic Name</span>
-        <input type="text" id="startJobMechanic" placeholder="e.g. Nuwan (Engine)" required>
+        <select id="startJobMechanic" required><option value="">Select a mechanic…</option></select>
       </label>
 
       <button class="btn btn-primary" id="submitStartJobBtn" style="margin-top: 20px;">▶ Start Job</button>
@@ -736,14 +755,13 @@
     <div class="modal-body">
       <p class="hint" style="margin-bottom: 15px;">Job No: <b id="acceptJobNo" style="color:var(--navy); font-size:14px;"></b></p>
       
-      <label class="field">
-        <span>Priority</span>
-        <select id="acceptJobPriority">
-          <option value="High">High</option>
-          <option value="Medium" selected>Medium</option>
-          <option value="Low">Low</option>
-        </select>
-      </label>
+      <div class="field">
+        <span>Inspection *</span>
+        <div class="yn-group" id="acceptJobInspection">
+          <label class="yn-opt"><input type="checkbox" value="Yes"><span>Yes</span></label>
+          <label class="yn-opt"><input type="checkbox" value="No"><span>No</span></label>
+        </div>
+      </div>
 
       <label class="field" style="margin-top: 10px;">
         <span>Other Details / Issues</span>
@@ -757,144 +775,111 @@
 
 <!-- Trip Report Modal -->
 <div class="modal-backdrop" id="tripReportModal">
-  <div class="modal" style="max-width: 450px;">
+  <div class="modal rep-modal">
     <div class="modal-head">
-      <h3>📄 Download Trip Report</h3>
+      <h3>📄 Trip Report</h3>
       <button class="modal-close" onclick="document.getElementById('tripReportModal').classList.remove('open')">✕</button>
     </div>
-    <div class="modal-body">
-      <label class="field">
-        <span>From Date</span>
-        <input type="date" id="tripReportFromDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>To Date</span>
-        <input type="date" id="tripReportToDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>Driver</span>
-        <select id="tripReportDriver">
-          <option value="All">All Drivers</option>
-        </select>
-      </label>
-      <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <button type="button" class="btn btn-primary" onclick="generateTripReport_('excel')" style="flex: 1;">Download Excel</button>
-        <button type="button" class="btn btn-amber" onclick="generateTripReport_('pdf')" style="flex: 1;">Download PDF</button>
+    <div class="modal-body rep-body">
+      <div class="rep-filter-row">
+        <label class="field"><span>From Date</span><input type="date" id="tripReportFromDate"></label>
+        <label class="field"><span>To Date</span><input type="date" id="tripReportToDate"></label>
+        <label class="field"><span>Driver</span><select id="tripReportDriver"><option value="All">All Drivers</option></select></label>
+        <button type="button" class="btn btn-primary rep-run" onclick="generateTripReport_('preview')">Run Report</button>
       </div>
+      <div id="tripReportModalResult" class="rep-result" style="display:none;"></div>
     </div>
   </div>
 </div>
 
 <!-- Workshop Jobs Report Modal -->
 <div class="modal-backdrop" id="jobReportModal">
-  <div class="modal" style="max-width: 450px;">
+  <div class="modal rep-modal">
     <div class="modal-head">
-      <h3>📄 Download Workshop Jobs Report</h3>
+      <h3>📄 Workshop Jobs Report</h3>
       <button class="modal-close" onclick="document.getElementById('jobReportModal').classList.remove('open')">✕</button>
     </div>
-    <div class="modal-body">
-      <label class="field">
-        <span>From Date</span>
-        <input type="date" id="jobReportFromDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>To Date</span>
-        <input type="date" id="jobReportToDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>Status</span>
-        <select id="jobReportStatus">
-          <option value="All">All Status</option>
-          <option value="Pending">Pending</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Completed">Completed</option>
-        </select>
-      </label>
-      <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <button type="button" class="btn btn-primary" onclick="generateJobReport_('excel')" style="flex: 1;">Download Excel</button>
-        <button type="button" class="btn btn-amber" onclick="generateJobReport_('pdf')" style="flex: 1;">Download PDF</button>
+    <div class="modal-body rep-body">
+      <div class="rep-filter-row">
+        <label class="field"><span>From Date</span><input type="date" id="jobReportFromDate"></label>
+        <label class="field"><span>To Date</span><input type="date" id="jobReportToDate"></label>
+        <label class="field"><span>Status</span>
+          <select id="jobReportStatus">
+            <option value="All">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </label>
+        <label class="field"><span>Priority</span>
+          <select id="jobReportPriority">
+            <option value="All">All Priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary rep-run" onclick="runJobReport_()">Run Report</button>
       </div>
+      <div id="jobReportResult" class="rep-result" style="display:none;"></div>
     </div>
   </div>
 </div>
 
 <!-- Attendance Report Modal -->
 <div class="modal-backdrop" id="attReportModal">
-  <div class="modal" style="max-width: 450px;">
+  <div class="modal rep-modal">
     <div class="modal-head">
-      <h3>📄 Download Attendance Report</h3>
+      <h3>📄 Attendance Report</h3>
       <button class="modal-close" onclick="document.getElementById('attReportModal').classList.remove('open')">✕</button>
     </div>
-    <div class="modal-body">
-      <label class="field">
-        <span>From Date</span>
-        <input type="date" id="attRepFromDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>To Date</span>
-        <input type="date" id="attRepToDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>Status</span>
-        <select id="attRepStatus">
-          <option value="All">All Status</option>
-          <option value="Present">Present</option>
-          <option value="Absent">Absent</option>
-          <option value="Half Day">Half Day</option>
-          <option value="Leave">Leave</option>
-        </select>
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>Employee</span>
-        <select id="attRepEmployee">
-          <option value="All">All Employees</option>
-          <!-- ඩ්‍රයිවර්ස්ලා මෙතනට එයි -->
-        </select>
-      </label>
-      <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <button type="button" class="btn btn-primary" onclick="generateAttendanceReport_('excel')" style="flex: 1;">Download Excel</button>
-        <button type="button" class="btn btn-amber" onclick="generateAttendanceReport_('pdf')" style="flex: 1;">Download PDF</button>
+    <div class="modal-body rep-body">
+      <div class="rep-filter-row">
+        <label class="field"><span>From Date</span><input type="date" id="attRepFromDate"></label>
+        <label class="field"><span>To Date</span><input type="date" id="attRepToDate"></label>
+        <label class="field"><span>Status</span>
+          <select id="attRepStatus">
+            <option value="All">All Status</option>
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+            <option value="Half Day">Half Day</option>
+            <option value="Leave">Leave</option>
+          </select>
+        </label>
+        <label class="field"><span>Employee</span><select id="attRepEmployee"><option value="All">All Employees</option></select></label>
+        <button type="button" class="btn btn-primary rep-run" onclick="generateAttendanceReport_('preview')">Run Report</button>
       </div>
+      <div id="attReportModalResult" class="rep-result" style="display:none;"></div>
     </div>
   </div>
 </div>
 
 <!-- Generic Report Modal (Fuel, Lubricant, Maintenance, Accident) -->
 <div class="modal-backdrop" id="genericReportModal">
-  <div class="modal" style="max-width: 450px;">
+  <div class="modal rep-modal">
     <div class="modal-head">
-      <h3 id="genericReportTitle">📄 Download Report</h3>
+      <h3 id="genericReportTitle">📄 Report</h3>
       <button class="modal-close" onclick="document.getElementById('genericReportModal').classList.remove('open')">✕</button>
     </div>
-    <div class="modal-body">
-      <label class="field">
-        <span>From Date</span>
-        <input type="date" id="genRepFromDate">
-      </label>
-      <label class="field" style="margin-top: 10px;">
-        <span>To Date</span>
-        <input type="date" id="genRepToDate">
-      </label>
-
-      <!-- ✅ අලුත් Dropdowns (Drivers/Mechanics වලට විතරක් පේන්න) -->
-      <div id="genRepEmpFilters" style="display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
-        <label class="field">
-          <span>Position</span>
-          <select id="genRepPosition">
-            <option value="All">All Positions</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Status</span>
-          <select id="genRepStatus">
-            <option value="All">All Status</option>
-          </select>
-        </label>
+    <div class="modal-body rep-body">
+      <div class="rep-filter-row">
+        <label class="field"><span>From Date</span><input type="date" id="genRepFromDate"></label>
+        <label class="field"><span>To Date</span><input type="date" id="genRepToDate"></label>
+        <div id="genRepEmpFilters" style="display: none;">
+          <label class="field"><span>Position</span><select id="genRepPosition"><option value="All">All Positions</option></select></label>
+          <label class="field"><span>Status</span><select id="genRepStatus"><option value="All">All Status</option></select></label>
+        </div>
+        <div class="field vsearch-field" style="display:none;"><span>Vehicle</span>
+          <div class="vsearch" id="genRepVehicleBox">
+            <input type="text" id="genRepVehicleText" placeholder="All Vehicles (type to search)" autocomplete="off">
+            <input type="hidden" id="genRepVehicle" value="All">
+            <div class="vsearch-list" id="genRepVehicleList"></div>
+          </div>
+        </div>
+        <label class="field" id="genRepExtraField" style="display:none;"><span id="genRepExtraLabel">Type</span><select id="genRepExtra"><option value="All">All</option></select></label>
+        <button type="button" class="btn btn-primary rep-run" onclick="generateGenericReport_('preview')">Run Report</button>
       </div>
-      <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <button type="button" class="btn btn-primary" onclick="generateGenericReport_('excel')" style="flex: 1;">Download Excel</button>
-        <button type="button" class="btn btn-amber" onclick="generateGenericReport_('pdf')" style="flex: 1;">Download PDF</button>
-      </div>
+      <div id="genericReportModalResult" class="rep-result" style="display:none;"></div>
     </div>
   </div>
 </div>
@@ -903,6 +888,31 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
-<script src="js/app.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/auth-nav.js"></script>
+<script src="js/core/format-crud.js"></script>
+<script src="js/core/modal-form.js"></script>
+<script src="js/dashboard/kpi-status.js"></script>
+<script src="js/dashboard/dashboard.js"></script>
+<script src="js/dashboard/kpi-detail.js"></script>
+<script src="js/dashboard/kpi-charts.js"></script>
+<script src="js/dashboard/fleet-charts.js"></script>
+<script src="js/vehicles/vehicle-lookup.js"></script>
+<script src="js/core/chart-helpers.js"></script>
+<script src="js/dashboard/expiring-panels.js"></script>
+<script src="js/vehicles/vehicle-images.js"></script>
+<script src="js/tracking/live-tracking.js"></script>
+<script src="js/maintenance/subtabs.js"></script>
+<script src="js/core/chart-zoom.js"></script>
+<script src="js/fuel/fuel-lubricant-overview.js"></script>
+<script src="js/settings/user-settings.js"></script>
+<script src="js/dashboard/kpi-builder.js"></script>
+<script src="js/vehicles/vehicle-report.js"></script>
+<script src="js/core/live-sync.js"></script>
+<script src="js/core/init.js"></script>
+<script src="js/booking/booking-calendar.js"></script>
+<script src="js/booking/booking-report.js"></script>
+<script src="js/jobs/workshop-jobs.js"></script>
+<script src="js/attendance/attendance.js"></script>
 </body>
 </html>
