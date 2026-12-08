@@ -80,6 +80,14 @@ if (currentUser) applyTabPermissions_(currentUser);
 document.getElementById("hamburgerBtn")?.addEventListener("click", () => {
   sidebar.classList.toggle("open");
 });
+// Phone menu: dim the page while the menu is open, and close it when the page behind is tapped
+new MutationObserver(() => document.body.classList.toggle("menu-open", sidebar.classList.contains("open")))
+  .observe(sidebar, { attributes: true, attributeFilter: ["class"] });
+document.addEventListener("click", (e) => {
+  if (!sidebar.classList.contains("open")) return;
+  if (sidebar.contains(e.target) || e.target.closest("#hamburgerBtn")) return;
+  sidebar.classList.remove("open");
+});
 
 const sidebarToggleBtn = document.getElementById("sidebarToggle");
 if (sidebarToggleBtn) {

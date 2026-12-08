@@ -78,6 +78,12 @@ body{ overflow:hidden; position:relative; }
   .login-hero{ display:none; }
 }
 
+  @media (max-width: 900px){
+    body{ overflow-y:auto; align-items:flex-start; padding:20px 12px !important; min-height:100dvh; }
+    .login-card{ max-width:420px; margin:auto; padding:26px 20px; }
+    .login-card h3{ margin-left:0; text-align:right; }
+    input{ font-size:16px; }
+  }
   .login-links{ display:flex; justify-content:space-between; gap:10px; margin-top:12px; font-size:13px; }
   .login-links a{ color:#00245E; font-weight:bold; text-decoration:none; }
   .login-links a:hover{ text-decoration:underline; }
