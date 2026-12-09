@@ -151,8 +151,7 @@ function kpiCustomCardHtml_(d) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const titleJs = esc(`${d.no}: ${d.name}`).replace(/'/g, "\\'");
   return `<div class="kpi-card-pro" data-custom="1" onclick="openKpiDetail_('${d.id}', '${titleJs}')" style="cursor: pointer;">
-    <div class="kpi-top-row"><span class="kpi-icon">📊</span><div class="kpi-toggle"></div></div>
-    <div class="kpi-label-number">${esc(d.no)}</div>
+    <div class="kpi-top-row"><span class="kpi-icon">📊</span><div class="kpi-label-number">${esc(d.no)}</div><div class="kpi-toggle"></div></div>
     <div class="kpi-title-pro">${esc(d.name)}</div>
     <div class="kpi-value-row"><span class="kpi-value-pro" id="${d.id}-value">0.00</span><span class="kpi-unit">${esc(d.unit)}</span></div>
     <div class="kpi-badge-row">

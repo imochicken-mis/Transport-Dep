@@ -562,7 +562,7 @@ modalForm?.addEventListener("submit", async (e) => {
     }
 
     if (key === "vehicles") { renderVehicleStatsCards(); updateVehicleTotalCount_(); }
-    if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview();
+    if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview(); if (key === "serviceRecords" || key === "repairParts") renderMaintOverview(key);
     if (key === "License") renderLicenseVisualization();
     
     if (dashboardLoaded_) {
@@ -589,7 +589,7 @@ async function removeRow(key, id) {
     if (rowToRemove) rowToRemove.remove();
 
     if (key === "vehicles") renderVehicleStatsCards();
-    if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview();
+    if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview(); if (key === "serviceRecords" || key === "repairParts") renderMaintOverview(key);
     if (key === "License") renderLicenseVisualization();   
     if (dashboardLoaded_) renderDashboardDOM_();
   } catch (err) { alert("Couldn't delete: " + err.message); }
@@ -662,24 +662,22 @@ function injectKpiRequestCard_() {
   btn.addEventListener("mouseenter", () => { btn.style.background = "#1d4ed8"; btn.style.transform = "translateY(-1px)"; });
   btn.addEventListener("mouseleave", () => { btn.style.background = "#2563eb"; btn.style.transform = ""; });
 
-  // Admins also get a "Manage KPIs" button (create / retire / delete custom KPIs)
-  // The header keeps its layout; the admin button sits right under "Request a New KPI".
-  if (isKpiAdmin_() && !document.getElementById("kpi-manage-btn")) {
+  // Both buttons sit in the tab row (KPI Analysis / Overall / Individual), right aligned.
+  // Admins also get "Manage KPIs" (create / retire / delete custom KPIs). They show only on the KPI Analysis tab (CSS).
+  const tabsRow = document.querySelector("#view-dashboard .dash-tabs");
+  if (!tabsRow) return;
+  const stack = document.createElement("div");
+  stack.id = "kpi-header-actions";
+  btn.style.marginLeft = "0"; btn.style.alignSelf = "center";
+  if (isKpiAdmin_()) {
     const mb = document.createElement("button");
     mb.id = "kpi-manage-btn"; mb.type = "button"; mb.textContent = "⚙ Manage KPIs";
-    mb.style.cssText = btn.style.cssText.replace(/background:[^;]+;/, "background: #0f766e;").replace(/margin-left:[^;]+;/, "").replace(/align-self:[^;]+;/, "");
+    mb.style.cssText = btn.style.cssText.replace(/background:[^;]+;/, "background: #0f766e;");
     mb.addEventListener("click", openKpiManager_);
-    const stack = document.createElement("div");
-    stack.id = "kpi-header-actions";
-    stack.style.cssText = "margin-left:auto; align-self:flex-start; display:flex; flex-direction:column; align-items:flex-end; gap:8px; order:2;";
-    btn.style.marginLeft = "0";
-    stack.appendChild(btn);
     stack.appendChild(mb);
-    header.appendChild(stack);
-    return;
   }
-
-  header.appendChild(btn);
+  stack.appendChild(btn);
+  tabsRow.appendChild(stack);
 }
 
 (function attachKpiRequestBtn_() {

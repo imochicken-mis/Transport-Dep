@@ -2518,7 +2518,7 @@ thead th{
    ============================================ */
 .dash-tabs {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
   position: sticky;
   top: 0;
@@ -4807,3 +4807,18 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 .user-card-head{ flex-wrap:wrap; gap:10px; }
 .user-card-head .user-pwd-field{ display:flex; flex-direction:column; gap:4px; font-size:12px; }
 .user-card-head .email-input{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; min-width:220px; font-size:13px; }
+
+/* ---- KPI buttons live in the dashboard tab row, right aligned, only on the KPI Analysis tab ---- */
+#view-dashboard .dash-tabs #kpi-header-actions{ margin-left:auto; display:none; flex-direction:row; align-items:center; gap:10px; flex:0 0 auto; }
+#view-dashboard .dash-tabs:has(.dash-tab-btn[data-target="kpi"].active) #kpi-header-actions{ display:flex; }
+#view-dashboard .dash-tabs #kpi-header-actions button{ padding:8px 16px; font-size:13px; font-weight:700; border-radius:999px; border:none; color:#fff; cursor:pointer; white-space:nowrap; }
+body.kpi-detail-open #view-dashboard .dash-tabs #kpi-header-actions{ display:none !important; }
+
+/* KPI number sits to the right of the icon, a little bigger */
+.kpi-top-row{ align-items:center; }
+.kpi-top-row .kpi-label-number{ margin:0 0 0 12px; font-size:16px; letter-spacing:1px; align-self:center; }
+.kpi-top-row .kpi-toggle{ margin-left:auto; }
+
+/* sidebar tab numbers (01., 02. ...) */
+.nav-item .nav-no{ font-size:11px; font-weight:700; opacity:.7; min-width:20px; margin-right:2px; display:inline-block; }
+.sidebar.collapsed .nav-item .nav-no{ display:none; }

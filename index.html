@@ -56,7 +56,7 @@
   <button class="nav-item" data-view="licenseInsurance" data-tooltip="License & Insurance"><span class="ico">🛡️</span>License & Insurance</button>
   <button class="nav-item" data-view="bookings" data-tooltip="Vehicle Booking"><span class="ico">📅</span>Vehicle Booking</button>
   <button class="nav-item" data-view="tripInfo" data-tooltip="Trip Information"><span class="ico">🛣️</span>Trip Information</button>
-  <button class="nav-item" data-view="jobrequests" data-tooltip="Job Request"><span class="ico">📝</span>Job Request</button>
+  <button class="nav-item" data-view="jobrequests" data-tooltip="Job Request"><span class="ico">📝</span>A/mobile Job Request</button>
   <button class="nav-item" data-view="Accident" data-tooltip="Accident Recorder"><span class="ico">⚠️</span>Accident Recorder</button>
 
   <div class="nav-section-label">Automobile Dep</div>
@@ -111,7 +111,7 @@
       <div id="dash-kpi-section">
         <div class="dashboard-top-row" id="kpiMainHeader" style="align-items: flex-start; flex-wrap: wrap;">
           <div class="view-head">
-            <h1>KPI Analysis Dashboard</h1>
+            <h1>KPI Analysis Overview Dashboard</h1>
             <p class="sub">Key Performance Indicators for the fleet.</p>
           </div>
           
@@ -173,9 +173,9 @@
           <div class="kpi-card-pro" onclick="openKpiDetail_('kpi1', 'KPI 01: Trips Completion Rate')" style="cursor: pointer;">
             <div class="kpi-top-row">
               <span class="kpi-icon">🚚</span>
+              <div class="kpi-label-number">KPI 01</div>
               <div class="kpi-toggle"></div>
             </div>
-            <div class="kpi-label-number">KPI 01</div> <!-- ✅ අලුතෙන් එකතු කළා -->
             <div class="kpi-title-pro">TRIPS COMPLETION RATE</div>
             <div class="kpi-value-row">
               <span class="kpi-value-pro" id="kpi1-value">0.00</span>
@@ -204,9 +204,9 @@
           <div class="kpi-card-pro" onclick="openKpiDetail_('kpi2', 'KPI 02: Trips per Driver')" style="cursor: pointer;">
             <div class="kpi-top-row">
               <span class="kpi-icon">🧑‍✈️</span>
+              <div class="kpi-label-number">KPI 02</div>
               <div class="kpi-toggle"></div>
             </div>
-            <div class="kpi-label-number">KPI 02</div> <!-- ✅ අලුතෙන් එකතු කළා -->
             <div class="kpi-title-pro">TRIPS PER DRIVER</div>
             <div class="kpi-value-row">
               <span class="kpi-value-pro" id="kpi2-value">0.00</span>
@@ -235,9 +235,9 @@
           <div class="kpi-card-pro" onclick="openKpiDetail_('kpi3', 'KPI 03: Fuel Efficiency')" style="cursor: pointer;">
             <div class="kpi-top-row">
               <span class="kpi-icon">⛽</span>
+              <div class="kpi-label-number">KPI 03</div>
               <div class="kpi-toggle"></div>
             </div>
-            <div class="kpi-label-number">KPI 03</div>
             <div class="kpi-title-pro">FUEL EFFICIENCY</div>
             <div class="kpi-value-row">
               <span class="kpi-value-pro" id="kpi3-value">0.00</span>
@@ -508,7 +508,7 @@
             <span id="jobNotifBadge" style="position:absolute; top:-8px; right:-8px; background:#EF4444; color:white; border-radius:50%; padding:2px 6px; font-size:11px; font-weight:bold; display:none;">0</span>
           </button>
           <button class="btn btn-amber" onclick="openJobReportModal()">📥 Report</button>
-          <button class="btn btn-primary" onclick="openForm('jobcards')">+ New Job Request</button>
+          <button class="btn btn-primary" onclick="openForm('jobcards')">+ New Job</button>
         </div>
       </div>
 

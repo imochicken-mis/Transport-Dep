@@ -167,7 +167,7 @@ function renderMonthlyFuelLineChart_(year) {
 }
 
 function dualLineChartSvg_(qty1, qty2, cost1, cost2, labels) {
-  labels = Object.assign({ a: "Diesel", b: "Petrol" }, labels || {});
+  labels = Object.assign({ a: "Diesel", b: "Petrol", unit: " Ltr", qtyLabel: "Qty", dec: 2 }, labels || {});
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const w = 500, h = 130; const padL = 30, padR = 30, padT = 10, padB = 22;
   const maxVal = Math.max(...qty1, ...qty2, 1) * 1.15; const stepX = (w - padL - padR) / 11;
@@ -176,7 +176,7 @@ function dualLineChartSvg_(qty1, qty2, cost1, cost2, labels) {
 
   const pointsFor = (qtyArr, costArr, cls, label) => qtyArr.map((v, i) => {
         const cx = xFor(i); const cy = yFor(v); const monthName = months[i];
-        const qtyText = Number(qtyArr[i]).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Ltr";
+        const qtyText = Number(qtyArr[i]).toLocaleString("en-US", { minimumFractionDigits: labels.dec, maximumFractionDigits: labels.dec }) + labels.unit;
         const costText = "Rs. " + Number(costArr[i]).toLocaleString("en-US", { maximumFractionDigits: 0 });
         const tipW = 75, tipH = 50; const tipX = cx - tipW / 2; const tipY = cy - tipH - 10;
         return `
@@ -186,7 +186,7 @@ function dualLineChartSvg_(qty1, qty2, cost1, cost2, labels) {
           <g class="fuel-monthly-point-tooltip ${cls}" opacity="0" style="pointer-events:none">
             <rect x="${tipX}" y="${tipY}" width="${tipW}" height="${tipH}" rx="5" fill="#14233B" opacity="0.96"></rect>
             <text x="${cx}" y="${tipY + 13}" text-anchor="middle" class="fuel-monthly-tip-title">${monthName} — ${label}</text>
-            <text x="${tipX + 8}" y="${tipY + 26}" class="fuel-monthly-tip-row">Qty :</text>
+            <text x="${tipX + 8}" y="${tipY + 26}" class="fuel-monthly-tip-row">${labels.qtyLabel} :</text>
             <text x="${tipX + tipW - 8}" y="${tipY + 26}" text-anchor="end" class="fuel-monthly-tip-value">${qtyText}</text>
             <text x="${tipX + 8}" y="${tipY + 37}" class="fuel-monthly-tip-row">Cost:</text>
             <text x="${tipX + tipW - 8}" y="${tipY + 37}" text-anchor="end" class="fuel-monthly-tip-value">${costText}</text>
@@ -211,24 +211,116 @@ function dualLineChartSvg_(qty1, qty2, cost1, cost2, labels) {
 }
 
 function renderLocationPieChart_(insideQty, outsideQty, insideCost, outsideCost, o) {
-  o = Object.assign({ bodyId: "fuelLocationBody", a: "In Side", b: "Out Side" }, o || {});
+  o = Object.assign({ bodyId: "fuelLocationBody", a: "In Side", b: "Out Side", unit: "LTR", unitText: " Ltr", dec: 2 }, o || {});
   const body = document.getElementById(o.bodyId); if (!body) return;
   const total = insideQty + outsideQty; const r = 32; const circumference = 2 * Math.PI * r;
   const insidePct = total > 0 ? insideQty / total : 0; const insideLen = circumference * insidePct; const outsideLen = circumference - insideLen;
-  const fmtQty = (v) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtQty = (v) => Number(v).toLocaleString("en-US", { minimumFractionDigits: o.dec, maximumFractionDigits: o.dec });
   const fmtCost = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
   body.innerHTML = `
     <svg class="fuel-location-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
       <circle cx="50" cy="50" r="${r}" fill="none" stroke="#eef1f7" stroke-width="14"/>
       ${total > 0 ? `
-        <circle class="slice" cx="50" cy="50" r="${r}" fill="none" stroke="#1F3556" stroke-width="14" stroke-dasharray="${insideLen} ${circumference - insideLen}" stroke-dashoffset="0" transform="rotate(-90 50 50)"><title>${o.a}: ${fmtQty(insideQty)} Ltr / Rs.${fmtCost(insideCost)}</title></circle>
-        <circle class="slice" cx="50" cy="50" r="${r}" fill="none" stroke="#A67C37" stroke-width="14" stroke-dasharray="${outsideLen} ${insideLen}" stroke-dashoffset="${-insideLen}" transform="rotate(-90 50 50)"><title>${o.b}: ${fmtQty(outsideQty)} Ltr / Rs.${fmtCost(outsideCost)}</title></circle>` : ""}
+        <circle class="slice" cx="50" cy="50" r="${r}" fill="none" stroke="#1F3556" stroke-width="14" stroke-dasharray="${insideLen} ${circumference - insideLen}" stroke-dashoffset="0" transform="rotate(-90 50 50)"><title>${o.a}: ${fmtQty(insideQty)}${o.unitText} / Rs.${fmtCost(insideCost)}</title></circle>
+        <circle class="slice" cx="50" cy="50" r="${r}" fill="none" stroke="#A67C37" stroke-width="14" stroke-dasharray="${outsideLen} ${insideLen}" stroke-dashoffset="${-insideLen}" transform="rotate(-90 50 50)"><title>${o.b}: ${fmtQty(outsideQty)}${o.unitText} / Rs.${fmtCost(outsideCost)}</title></circle>` : ""}
       <text x="50" y="48" text-anchor="middle" class="pie-center-value">${Math.round(total)}</text>
-      <text x="50" y="58" text-anchor="middle" class="pie-center-label">LTR</text>
+      <text x="50" y="58" text-anchor="middle" class="pie-center-label">${o.unit}</text>
     </svg>
     <div class="fuel-location-legend"><span class="legend-chip"><span class="swatch" style="background:#1F3556"></span>${o.a}</span><span class="legend-chip"><span class="swatch" style="background:#A67C37"></span>${o.b}</span></div>
   `;
 }
 
 
+
+// ---- Service & Maintenance overview: cards + charts (same look as Fuel / Lubricant) ----
+const MAINT_OVERVIEW_CFG_ = {
+  serviceRecords: {
+    sheet: "Maintenance", noun: "Services", icon: "⚙️",
+    cardA: "🔧 Normal Service", cardB: "🛠️ Full Service",
+    isA: (r) => String(r.ServiceType || "").toLowerCase().trim() === "normal service",
+    isB: (r) => /full|half/i.test(String(r.ServiceType || "")),
+    monthlyTitle: "Monthly Services — Count", pieTitle: "Service Type (Cost Share)"
+  },
+  repairParts: {
+    sheet: "Repair", noun: "Repairs", icon: "🔨",
+    cardA: "🔩 Mechanical Repairs", cardB: "⚡ Electrical / Body / Other",
+    isA: (r) => /engine|brake|suspension|ac system/i.test(String(r.RepairArea || "")),
+    isB: (r) => !/engine|brake|suspension|ac system/i.test(String(r.RepairArea || "")),
+    monthlyTitle: "Monthly Repairs — Count", pieTitle: "Repair Type (Cost Share)"
+  }
+};
+
+async function renderMaintOverview(key) {
+  const cfg = MAINT_OVERVIEW_CFG_[key]; if (!cfg) return;
+  const container = document.getElementById("maintOverview-" + key); if (!container) return;
+  if (!cache.Vehicles) { try { cache.Vehicles = await Api.list("Vehicles"); } catch (err) { cache.Vehicles = []; } }
+  const rows = (cache[cfg.sheet] || []).filter((r) => r.VehicleID || r.Date || r.Cost);
+  const vehicles = cache.Vehicles || [];
+  const costOf = (r) => Number(r.Cost) || 0;
+  const money = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+
+  let aCnt = 0, aCost = 0, bCnt = 0, bCost = 0;
+  rows.forEach((r) => {
+    if (cfg.isA(r)) { aCnt++; aCost += costOf(r); } else if (cfg.isB(r)) { bCnt++; bCost += costOf(r); }
+  });
+
+  const categories = [
+    { label: "Bikes", icon: "🏍️", types: ["cycle"] }, { label: "Light", icon: "🚗", types: ["car", "jeep", "cab", "suv"] },
+    { label: "Vans & Bus", icon: "🚐", types: ["van", "bus"] }, { label: "Lorry", icon: "🚛", types: ["lorry", "truck"] },
+    { label: "Land", icon: "🚜", types: ["tractor", "excavator", "jcb", "backhoe"] }
+  ];
+  const typeMap = {};
+  vehicles.forEach((v) => { typeMap[String(v["Vehicle No"]).trim()] = (v.Type || "").toLowerCase().trim(); });
+  const totals = categories.map((cat) => {
+    let cnt = 0, cost = 0;
+    rows.forEach((r) => { const t = typeMap[String(r.VehicleID || "").trim()] || ""; if (t && cat.types.some((x) => t.includes(x))) { cnt++; cost += costOf(r); } });
+    return { ...cat, cnt, cost };
+  });
+  const maxCnt = Math.max(...totals.map((c) => c.cnt), 1);
+  const barsHtml = totals.map((cat) => `
+      <div class="fuel-type-col">
+        <div class="fuel-type-tooltip"><div class="tip-title">${cat.icon} ${cat.label}</div><div class="tip-row"><span>Count:</span><span>${cat.cnt}</span></div><div class="tip-row"><span>Cost:</span><span>${formatNumber_(cat.cost)}</span></div></div>
+        <div class="fuel-type-bar-wrap"><div class="fuel-type-bar" style="height: ${(cat.cnt / maxCnt) * 100}%;"></div></div>
+        <div class="fuel-type-col-label">${cat.icon}</div>
+      </div>`).join("");
+
+  const yearsSet = new Set([new Date().getFullYear()]);
+  rows.forEach((r) => { if (r.Date) { const y = new Date(r.Date).getFullYear(); if (!isNaN(y)) yearsSet.add(y); } });
+  const years = Array.from(yearsSet).sort((a, b) => b - a);
+  const yearOptions = years.map((y, i) => `<option value="${y}" ${i === 0 ? "selected" : ""}>${y}</option>`).join("");
+  const selId = "maintYear-" + key, bodyId = "maintMonthlyBody-" + key, pieId = "maintPieBody-" + key;
+
+  container.innerHTML = `
+    <div class="fuel-cards">
+      <div class="fuel-card diesel"><div class="fuel-card-title">${cfg.cardA}</div><div class="fuel-card-qty">${aCnt} ${cfg.noun}</div><div class="fuel-card-cost">Rs. ${money(aCost)}</div></div>
+      <div class="fuel-card petrol"><div class="fuel-card-title">${cfg.cardB}</div><div class="fuel-card-qty">${bCnt} ${cfg.noun}</div><div class="fuel-card-cost">Rs. ${money(bCost)}</div></div>
+    </div>
+    <div class="fuel-chart-container"><div class="fuel-chart-title">By Vehicle Type</div><div class="fuel-chart-body"><div class="fuel-type-bars">${barsHtml}</div></div></div>
+    <div class="fuel-monthly-container">
+      <div class="fuel-monthly-head"><div class="fuel-monthly-title">${cfg.monthlyTitle}</div><select id="${selId}">${yearOptions}</select></div>
+      <div class="fuel-monthly-body" id="${bodyId}"></div>
+      <div class="fuel-monthly-legend"><span><span class="swatch" style="background:#1F3556"></span>${cfg.cardA.replace(/^\S+\s/, "")}</span><span><span class="swatch" style="background:#A67C37"></span>${cfg.cardB.replace(/^\S+\s/, "")}</span></div>
+    </div>
+    <div class="fuel-location-container"><div class="fuel-location-title">${cfg.pieTitle}</div><div class="fuel-location-body" id="${pieId}"></div></div>
+  `;
+
+  renderLocationPieChart_(aCost, bCost, aCnt, bCnt, { bodyId: pieId, a: cfg.cardA.replace(/^\S+\s/, ""), b: cfg.cardB.replace(/^\S+\s/, ""), unit: "COST", unitText: "", dec: 0 });
+
+  const sel = document.getElementById(selId);
+  const draw = () => {
+    const year = Number(sel.value), body = document.getElementById(bodyId); if (!body) return;
+    const ac = new Array(12).fill(0), bc = new Array(12).fill(0), acost = new Array(12).fill(0), bcost = new Array(12).fill(0);
+    rows.forEach((r) => {
+      if (!r.Date) return; const dt = new Date(r.Date); if (dt.getFullYear() !== year) return; const m = dt.getMonth();
+      if (cfg.isA(r)) { ac[m]++; acost[m] += costOf(r); } else if (cfg.isB(r)) { bc[m]++; bcost[m] += costOf(r); }
+    });
+    body.innerHTML = dualLineChartSvg_(ac, bc, acost, bcost, { a: cfg.cardA.replace(/^\S+\s/, ""), b: cfg.cardB.replace(/^\S+\s/, ""), unit: "", qtyLabel: "Count", dec: 0 });
+    body.querySelectorAll(".fuel-monthly-point-group").forEach((g) => {
+      const tip = g.querySelector(".fuel-monthly-point-tooltip"); if (!tip) return;
+      g.addEventListener("mouseenter", () => tip.setAttribute("opacity", "1"));
+      g.addEventListener("mouseleave", () => tip.setAttribute("opacity", "0"));
+    });
+  };
+  sel?.addEventListener("change", draw); draw();
+}

@@ -47,6 +47,8 @@ async function renderModule(key, targetId) {
       cardsHtml = `<div id="fuelOverview" class="fuel-overview"></div>`;
     } else if (key === "Lubricant") {
       cardsHtml = `<div id="lubeOverview" class="fuel-overview"></div>`;
+    } else if (key === "serviceRecords" || key === "repairParts") {
+      cardsHtml = `<div id="maintOverview-${key}" class="fuel-overview"></div>`;
     }
 
     const isSubModule = (resolvedTarget === "employeeContent");
@@ -172,7 +174,7 @@ const titleHtml = isSubModule ? "" : `
 
     if (key === "vehicles") renderVehicleStatsCards();
     if (key === "vehicles") updateVehicleTotalCount_();
-    if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview();
+    if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview(); if (key === "serviceRecords" || key === "repairParts") renderMaintOverview(key);
 
     root.dataset.rendered = "true";
   } catch (err) {

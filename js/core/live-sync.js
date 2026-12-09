@@ -28,7 +28,7 @@ async function liveSync_() {
         const search = document.getElementById(`search-${key}`);
         paintRows(key, search ? search.value : "");
         if (key === "vehicles") { renderVehicleStatsCards(); updateVehicleTotalCount_(); }
-        if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview();
+        if (key === "fuel") renderFuelOverview(); if (key === "Lubricant") renderLubricantOverview(); if (key === "serviceRecords" || key === "repairParts") renderMaintOverview(key);
         if (key === "License") renderLicenseVisualization();
       }
     }

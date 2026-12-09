@@ -7,6 +7,7 @@ let kpiDetailPeriod_ = { year: String(new Date().getFullYear()), month: String(n
 
 function openKpiDetail_(kpiId, titleText, keepPeriod) {
   currentKpiDetailId_ = kpiId;
+  document.body.classList.add("kpi-detail-open");   // hides the Manage / Request KPI buttons while one KPI is open
   if (!keepPeriod) {
     kpiDetailPeriod_ = { year: String(new Date().getFullYear()), month: String(new Date().getMonth()) };
     // drop the previous view so its old Year/Month selects cannot override the current month
@@ -43,6 +44,7 @@ function openKpiDetail_(kpiId, titleText, keepPeriod) {
 
 function closeKpiDetail() {
   currentKpiDetailId_ = null;
+  document.body.classList.remove("kpi-detail-open");
   
   // Detail view හංගනවා
   const detailView = document.getElementById("kpi-detail-view");
