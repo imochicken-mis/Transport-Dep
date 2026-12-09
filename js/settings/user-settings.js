@@ -5,7 +5,7 @@ const settingsBtn = document.getElementById("settingsBtn");
 
 (function initSettingsVisibility_() {
   if (!currentUser || !settingsBtn) return;
-  const isAdmin = String(currentUser.role || "").toLowerCase() === "admin" || String(currentUser.username || "").toLowerCase() === "admin";
+  const isAdmin = String(currentUser.role || "").toLowerCase() === "admin";
   if (isAdmin) settingsBtn.style.display = "flex";
 })();
 
