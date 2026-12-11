@@ -22,18 +22,19 @@ function renderAllKpiCharts_(year, month) {
   
   // 2. KPI 02 Chart (Trips per Driver)
   const kpi2Data = getChartData_("kpi2", year, month, bookings, trips, fuel, pTransportVehicles);
-  const kpi2Html = buildChartPanel_("kpi2", "KPI 02: Trips per Driver", kpi2Data, "#8B5CF6", "", 5);
+  const kpi2Html = buildChartPanel_("kpi2", "KPI 02: Trips per Driver", kpi2Data, "#3B82F6", "", 5);
   
   // 3. KPI 03 Chart (Fuel Efficiency)
   const kpi3Data = getChartData_("kpi3", year, month, bookings, trips, fuel, pTransportVehicles);
-  const kpi3Html = buildChartPanel_("kpi3", "KPI 03: Fuel Efficiency (P-Transport)", kpi3Data, "#F59E0B", "Km/L", 10);
+  const kpi3Html = buildChartPanel_("kpi3", "KPI 03: Fuel Efficiency (P-Transport)", kpi3Data, "#3B82F6", "Km/L", 10);
 
   container.innerHTML = kpi1Html + kpi2Html + kpi3Html;
+  updateKpiChartsHeading_(kpiChartState_.kpi1.view);
 
   // Chart Draw කරන්න
   drawKpiChartSVG_("kpi1", kpi1Data, "#3B82F6", 95, "%");
-  drawKpiChartSVG_("kpi2", kpi2Data, "#8B5CF6", 5, "");
-  drawKpiChartSVG_("kpi3", kpi3Data, "#F59E0B", 10, "Km/L");
+  drawKpiChartSVG_("kpi2", kpi2Data, "#3B82F6", 5, "");
+  drawKpiChartSVG_("kpi3", kpi3Data, "#3B82F6", 10, "Km/L");
 }
 
 // ✅ Chart Panel HTML එක හදන Function එක
@@ -44,17 +45,6 @@ function buildChartPanel_(kpiId, title, data, color, unit, standard) {
     <div class="kpi-chart-panel">
       <div class="chart-header-controls">
         <div class="chart-title-text">${title}</div>
-        <div class="chart-controls-group">
-          <select onchange="changeKpiChartState('${kpiId}', 'view', this.value)">
-            <option value="monthly" ${state.view === 'monthly' ? 'selected' : ''}>Monthly</option>
-            <option value="weekly" ${state.view === 'weekly' ? 'selected' : ''}>Weekly</option>
-            <option value="quarterly" ${state.view === 'quarterly' ? 'selected' : ''}>Quarterly</option>
-          </select>
-          <select onchange="changeKpiChartState('${kpiId}', 'type', this.value)">
-            <option value="line" ${state.type === 'line' ? 'selected' : ''}>📈 Line</option>
-            <option value="column" ${state.type === 'column' ? 'selected' : ''}>📊 Column</option>
-          </select>
-        </div>
       </div>
       <div class="chart-body" id="kpiChartBody_${kpiId}" style="flex:1; min-height: 250px;"></div>
     </div>
@@ -78,7 +68,7 @@ function changeKpiChartState(kpiId, key, value) {
   const data = getChartData_(kpiId, year, month, bookings, trips, fuel, pTransportVehicles);
   const standard = kpiId === "kpi1" ? 95 : (kpiId === "kpi2" ? 5 : 10);
   const unit = kpiId === "kpi1" ? "%" : (kpiId === "kpi2" ? "" : "Km/L");
-  const color = kpiId === "kpi1" ? "#3B82F6" : (kpiId === "kpi2" ? "#8B5CF6" : "#F59E0B");
+  const color = kpiId === "kpi1" ? "#3B82F6" : (kpiId === "kpi2" ? "#3B82F6" : "#3B82F6");
 
   drawKpiChartSVG_(kpiId, data, color, standard, unit);
 }
@@ -534,3 +524,22 @@ function renderVehicleStatsCards() {
 }
 
 
+
+// One View / Type selector for all KPI charts (the row above the charts)
+function changeAllKpiChartState(key, value) {
+  if (key === "view") updateKpiChartsHeading_(value);
+  ["kpi1", "kpi2", "kpi3"].forEach((id) => changeKpiChartState(id, key, value));
+}
+
+// Heading follows the selected view (Monthly / Weekly / Quarterly Comparison)
+function updateKpiChartsHeading_(view) {
+  const names = { monthly: "Monthly Comparison", weekly: "Weekly Comparison", quarterly: "Quarterly Comparison" };
+  const subs = {
+    monthly: "Actual performance against the standard, month by month",
+    weekly: "Actual performance against the standard, week by week",
+    quarterly: "Actual performance against the standard, quarter by quarter"
+  };
+  const h = document.querySelector(".kpi-charts-head h2"), p = document.querySelector(".kpi-charts-head p");
+  if (h) h.textContent = names[view] || names.monthly;
+  if (p) p.textContent = subs[view] || subs.monthly;
+}

@@ -3827,10 +3827,10 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
     linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
 }
 @media (min-width: 1100px) {
-  #kpiCardsContainer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #kpiCardsContainer { grid-template-columns: repeat(auto-fill, 280px); justify-content: start; }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
-  #kpiCardsContainer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #kpiCardsContainer { grid-template-columns: repeat(auto-fill, 280px); justify-content: start; }
 }
 .kpi-card-pro {
   background: linear-gradient(145deg, #e8f5e9 0%, #ffffff 100%);
@@ -4822,3 +4822,100 @@ body.kpi-detail-open #view-dashboard .dash-tabs #kpi-header-actions{ display:non
 /* sidebar tab numbers (01., 02. ...) */
 .nav-item .nav-no{ font-size:11px; font-weight:700; opacity:.7; min-width:20px; margin-right:2px; display:inline-block; }
 .sidebar.collapsed .nav-item .nav-no{ display:none; }
+/* inside a single KPI: hide the 3 dashboard tab buttons (back / prev / next stay) */
+body.kpi-detail-open #view-dashboard .dash-tabs .dash-tab-btn{ display:none !important; }
+/* inside a single KPI: Back left, Prev/Next right, one fixed row */
+body.kpi-detail-open #view-dashboard .dash-tabs{ padding:6px 0 10px; }
+body.kpi-detail-open #view-dashboard .dash-tabs #customKpiHeaderBtns{ position:static !important; width:100%; }
+
+/* ---- KPI cards: smaller (room for another card per row), compact legend under donut ---- */
+.kpi-day-legend{ flex-direction:row; justify-content:center; align-items:center; gap:18px; font-size:14px; }
+.kpi-day-legend-item{ display:inline-flex; align-items:center; gap:6px; }
+.kpi-day-legend-item b{ font-weight:800; }
+.kpi-dot{ width:10px; height:10px; border-radius:50%; display:inline-block; flex:0 0 auto; }
+
+/* colour legend (labels only) on the filter row, right aligned */
+.kpi-filter-legend{ margin-left:auto; display:flex; gap:14px; align-items:center; font-size:12px; font-weight:600; color:#475569; white-space:nowrap; }
+[data-theme="dark"] .kpi-filter-legend{ color:#cbd5e1; }
+.kpi-filter-legend span{ display:inline-flex; align-items:center; gap:6px; }
+@media (max-width:760px){ .kpi-filter-legend{ margin-left:0; flex-wrap:wrap; } }
+
+/* loading placeholders match the real card / chart size (measured last time, see dashboard.js) */
+#kpiLoadingSkeleton .skeleton-loader{ min-height:0 !important; height:var(--kpi-card-h, 380px) !important; border-radius:16px !important; }
+.kpi-chart-skel{ min-height:0 !important; height:var(--kpi-chart-h, 300px) !important; border-radius:16px !important; }
+
+/* narrower KPI cards (donut keeps its size) */
+.kpi-grid{ grid-template-columns:repeat(auto-fill, 280px); }
+@media (max-width:760px){ .kpi-grid{ grid-template-columns:1fr; } }
+
+/* ---- KPI charts heading row (title left, view/type selectors right) ---- */
+.kpi-charts-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin:18px 0 10px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+.kpi-charts-head h2{ margin:0; font-size:20px; font-weight:800; color:var(--navy, #00245E); letter-spacing:.2px; }
+.kpi-charts-head p{ margin:2px 0 0; font-size:12px; color:var(--muted); }
+[data-theme="dark"] .kpi-charts-head h2{ color:#f1f5f9; }
+.kpi-charts-head .chart-controls-group{ margin-left:auto; display:flex; gap:8px; }
+.kpi-chart-panel .chart-header-controls{ margin-bottom:10px; }
+
+/* hide the charts heading row inside a single KPI view */
+body.kpi-detail-open .kpi-charts-head{ display:none !important; }
+
+/* ---- Overall Analysis: Monthly Total Cost (All Vehicles) panel ---- */
+.dash-grid-cost, .dash-grid-cost *, .dash-grid-cost svg text{ font-family: Arial, Helvetica, sans-serif !important; }
+.fleet-cost-toolbar{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; row-gap:8px; }
+.fleet-cost-title{ order:1; margin:0; font-size:20px !important; font-weight:700; }
+.fleet-cost-total{ order:2; margin-left:auto; font-size:15px; color:var(--text); text-align:right; }
+.fleet-cost-total b{ font-weight:700; color:#00245E; }
+[data-theme="dark"] .fleet-cost-total b{ color:#93c5fd; }
+.fleet-cost-total-label{ color:var(--muted); font-size:12px; margin-right:6px; }
+.fleet-cost-filters{ order:3; flex:0 0 100%; display:flex; justify-content:flex-start; gap:6px; }
+.fleet-cost-filters select{ padding:4px 8px !important; font-size:12px !important; width:auto !important; border-radius:6px; }
+
+/* ---- Overall Analysis: cost chart + Top 10 same height, 6 empty cards below ---- */
+.dashboard-charts-grid{ grid-template-rows:auto; }
+.dash-grid-top{ grid-row:1; contain:size; min-height:0; }
+.dash-grid-top .table-scroll{ flex:1 1 auto; min-height:0; overflow-y:auto; }
+.dash-empty-cards{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px; margin-bottom:18px; }
+.dash-empty-card{ min-height:260px; border:1px dashed var(--line); background:transparent; box-shadow:none; }
+@media (max-width:1024px){ .dash-grid-top{ contain:none; } .dash-empty-cards{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width:600px){ .dash-empty-cards{ grid-template-columns:1fr; } }
+
+/* ---- Cost breakdown cards: 6 in one row, white, accent colour per category ---- */
+.dash-empty-cards{ display:none; }
+.cost-cards-row{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:14px; margin-bottom:18px; font-family:Arial, Helvetica, sans-serif; }
+.cost-card{ --cc:#3B82F6; background:#fff; border:1px solid #e5eaf3; border-top:3px solid var(--cc); border-radius:14px; padding:14px 14px 12px; min-height:176px; box-shadow:0 4px 14px rgba(15,23,42,.06); display:flex; flex-direction:column; transition:transform .2s ease, box-shadow .2s ease; position:relative; overflow:hidden; }
+.cost-card::after{ content:""; position:absolute; right:-28px; top:-28px; width:88px; height:88px; border-radius:50%; background:var(--cc); opacity:.07; }
+.cost-card:hover{ transform:translateY(-3px); box-shadow:0 10px 24px rgba(15,23,42,.12); }
+.cost-card-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.cost-card-no{ font-size:11px; font-weight:700; letter-spacing:1px; color:var(--cc); background:color-mix(in srgb, var(--cc) 12%, #fff); padding:2px 8px; border-radius:999px; }
+.cost-card-icon{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; background:color-mix(in srgb, var(--cc) 12%, #fff); }
+.cost-card-label{ font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.5px; }
+.cost-card-amount{ font-size:20px; font-weight:700; color:#0f172a; margin:4px 0 2px; white-space:nowrap; line-height:1.15; }
+.cost-card-amount small{ font-size:11px; font-weight:700; color:#64748b; margin-right:2px; }
+.cost-card-meta{ font-size:11px; color:#94a3b8; margin-bottom:6px; }
+.cost-card-spark{ width:100%; height:30px; margin-top:auto; }
+.cost-card-share{ display:flex; align-items:center; gap:8px; margin-top:8px; }
+.cost-card-bar{ flex:1; height:6px; border-radius:999px; background:#eef2f7; overflow:hidden; }
+.cost-card-bar span{ display:block; height:100%; border-radius:999px; background:var(--cc); }
+.cost-card-share b{ font-size:11px; color:#334155; min-width:38px; text-align:right; }
+[data-theme="dark"] .cost-card{ background:#fff; }
+@media (max-width:1280px){ .cost-cards-row{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width:700px){ .cost-cards-row{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Settings > User Access: one card per user (same look as the cost cards) ---- */
+.user-tiles{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:14px; padding:4px; font-family:Arial, Helvetica, sans-serif; }
+.user-tile{ --cc:#3B82F6; display:flex; flex-direction:column; align-items:stretch; text-align:left; background:#fff; color:#0f172a; border:1px solid #e5eaf3; border-top:3px solid var(--cc); border-radius:14px; padding:14px 14px 12px; min-height:170px; box-shadow:0 4px 14px rgba(15,23,42,.06); cursor:pointer; font-family:inherit; position:relative; overflow:hidden; transition:transform .2s ease, box-shadow .2s ease; }
+.user-tile::after{ content:""; position:absolute; right:-28px; top:-28px; width:88px; height:88px; border-radius:50%; background:var(--cc); opacity:.07; }
+.user-tile:hover{ transform:translateY(-3px); box-shadow:0 10px 24px rgba(15,23,42,.12); }
+.user-tile.user-changed{ border-color:#f59e0b; border-top-color:var(--cc); }
+.user-tile-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.user-tile-no{ font-size:11px; font-weight:700; letter-spacing:1px; color:var(--cc); background:color-mix(in srgb, var(--cc) 12%, #fff); padding:2px 8px; border-radius:999px; }
+.user-tile-ic{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:var(--cc); background:color-mix(in srgb, var(--cc) 14%, #fff); }
+.user-tile-label{ font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.5px; }
+.user-tile-value{ font-size:22px; font-weight:700; margin:4px 0 2px; line-height:1.15; }
+.user-tile-value small{ font-size:11px; font-weight:700; color:#64748b; margin-left:6px; }
+.user-tile-meta{ font-size:11px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.user-tile-share{ display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:10px; }
+.user-tile-bar{ flex:1; height:6px; border-radius:999px; background:#eef2f7; overflow:hidden; }
+.user-tile-bar span{ display:block; height:100%; border-radius:999px; background:var(--cc); }
+.user-tile-share b{ font-size:11px; color:#334155; min-width:34px; text-align:right; }
+.user-tile-dot{ color:#f59e0b; font-size:12px; }

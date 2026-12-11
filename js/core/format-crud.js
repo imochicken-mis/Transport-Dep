@@ -141,6 +141,7 @@ const titleHtml = isSubModule ? "" : `
 
   try {
     const rows = await Api.list(mod.sheet);
+    if (key === "iou") { try { cache["IOU 2"] = await Api.list("IOU 2"); } catch (e) { cache["IOU 2"] = []; } }
 
     if (key === "License" || key === "Insurance") {
       if (!cache.Vehicles || cache.Vehicles.length === 0) {
@@ -383,6 +384,9 @@ function formatTime12_(value) {
 }
 
 function statusCell(field, value, row) {
+  if (field.type === "iou_total" || field.type === "iou_balance" || field.type === "iou_view") return iouCell_(field.type, row || {});
+  if (field.key === "IOU Amount") return iouMoney_(value);
+  if (field.key === "Date" && row && row["IOU No"] !== undefined && value) return String(value).slice(0, 10);
   if (field.type === "print") {
     const vNo = row && row["Vehicle No"];
     if (!vNo) return "";

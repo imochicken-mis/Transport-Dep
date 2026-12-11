@@ -105,7 +105,7 @@ function formatKpiTabRow_() {
   if (getComputedStyle(tabRow).position === 'static') tabRow.style.position = 'relative';
   tabRow.style.display = 'flex';
   tabRow.style.alignItems = 'center';
-  tabRow.style.justifyContent = 'center';
+  tabRow.style.justifyContent = 'flex-start';
 
   // 3. පරණ Back button එකක් තියෙනවා නම් ඒක හංගනවා
   document.querySelectorAll('button').forEach(btn => {
@@ -120,7 +120,7 @@ function formatKpiTabRow_() {
   if (!customBtns) {
       customBtns = document.createElement('div');
       customBtns.id = 'customKpiHeaderBtns';
-      customBtns.style.cssText = 'position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none;';
+      customBtns.style.cssText = 'position: static; flex: 1 1 100%; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px;';
       tabRow.appendChild(customBtns);
   }
   customBtns.style.display = 'flex';

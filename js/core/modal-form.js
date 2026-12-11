@@ -447,6 +447,27 @@ modalForm?.addEventListener("submit", async (e) => {
   const formData = new FormData(modalForm);
   const data = Object.fromEntries(formData.entries());
 
+  // IOU Recorder: IOU No must be unique
+  if (activeModuleKey === "iou") {
+    const inp = modalForm.querySelector('[name="IOU No"]');
+    const no = String(data["IOU No"] || "").trim().toLowerCase();
+    let list = cache["IOU 1"] || [];
+    try { list = await Api.list("IOU 1"); cache["IOU 1"] = list; } catch (err) {}
+    const editingId = modalForm.dataset.id;
+    const dup = list.some((r) => String(r["IOU No"] || "").trim().toLowerCase() === no && (!editingId || String(r.ID) !== String(editingId)));
+    if (dup) {
+      if (inp) {
+        inp.style.border = "2px solid #dc2626"; inp.style.background = "#fef2f2"; inp.focus();
+        let msg = inp.parentElement.querySelector(".iou-dup-msg");
+        if (!msg) { msg = document.createElement("small"); msg.className = "iou-dup-msg"; msg.style.cssText = "color:#dc2626; font-weight:700;"; inp.insertAdjacentElement("afterend", msg); }
+        msg.textContent = "This IOU No already exists.";
+        inp.addEventListener("input", () => { inp.style.border = ""; inp.style.background = ""; msg.remove(); }, { once: true });
+      }
+      submitBtn.disabled = false; submitBtn.textContent = originalText;
+      return;
+    }
+  }
+
   // KPI request: Data Sources = ticked system tabs (+ optional "other" text)
   if (activeModuleKey === "kpiReq") {
     const sources = formData.getAll("__src");
@@ -624,7 +645,6 @@ function renderDashboardDOM_() {
     `;
   }
   initVehicleLookup_();
-  loadFleetFuelChart_();
   loadExpiringPanels_();
   loadFleetTotalCostChart_();
   renderKpiDashboard_();
@@ -774,10 +794,10 @@ function updateKpiDayDonut_(kpiId, year, month) {
     legend.className = "kpi-day-legend";
     wrap.appendChild(legend);
   }
+  legend.title = `Working days (excl. Sundays): ${c.total}`;
   legend.innerHTML = `
-    <div class="kpi-day-legend-title">Working days (excl. Sundays): ${c.total}</div>
-    <div class="kpi-day-legend-row"><span class="kpi-dot" style="background:#16a34a"></span>Achieved <b>${c.achieved}</b></div>
-    <div class="kpi-day-legend-row"><span class="kpi-dot" style="background:#dc2626"></span>Not Achieved <b>${c.notAchieved}</b></div>
-    <div class="kpi-day-legend-row"><span class="kpi-dot" style="background:#94a3b8"></span>No Data <b>${c.noData}</b></div>`;
+    <span class="kpi-day-legend-item" title="Achieved"><span class="kpi-dot" style="background:#16a34a"></span><b>${c.achieved}</b></span>
+    <span class="kpi-day-legend-item" title="Not Achieved"><span class="kpi-dot" style="background:#dc2626"></span><b>${c.notAchieved}</b></span>
+    <span class="kpi-day-legend-item" title="No Data"><span class="kpi-dot" style="background:#94a3b8"></span><b>${c.noData}</b></span>`;
 }
 

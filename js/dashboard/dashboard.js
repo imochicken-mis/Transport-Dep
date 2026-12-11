@@ -11,6 +11,15 @@ async function loadDashboard() {
   const kpiCards = document.getElementById("kpiCardsContainer");
   if (kpiSkeleton) kpiSkeleton.style.display = "grid";
   if (kpiCards) kpiCards.style.display = "none";
+  // placeholders use the real card / chart size measured on the previous load
+  try {
+    const sz = JSON.parse(localStorage.getItem("kpiSkelSize") || "{}");
+    const sec = document.getElementById("dash-kpi-section");
+    if (sec && sz.card) sec.style.setProperty("--kpi-card-h", sz.card + "px");
+    if (sec && sz.chart) sec.style.setProperty("--kpi-chart-h", sz.chart + "px");
+    const cg = document.getElementById("kpiChartsGrid");
+    if (cg && !cg.children.length) cg.innerHTML = '<div class="skeleton-loader kpi-chart-skel"></div>'.repeat(3);
+  } catch (e) {}
 
   // ============================================================
   // ✅ FIX: සියලුම sheets එකවර load කරන්න → ඊට පස්සේ KPI render කරන්න
@@ -41,6 +50,17 @@ async function loadDashboard() {
     // Skeleton hide → Cards show
     if (kpiSkeleton) kpiSkeleton.style.display = "none";
     if (kpiCards) kpiCards.style.display = "grid";
+    // remember the real card / chart size for the next loading placeholder
+    requestAnimationFrame(() => {
+      try {
+        const c = document.querySelector("#kpiCardsContainer .kpi-card-pro");
+        const p = document.querySelector("#kpiChartsGrid .kpi-chart-panel");
+        const sz = JSON.parse(localStorage.getItem("kpiSkelSize") || "{}");
+        if (c && c.offsetHeight > 50) sz.card = c.offsetHeight;
+        if (p && p.offsetHeight > 50) sz.chart = p.offsetHeight;
+        localStorage.setItem("kpiSkelSize", JSON.stringify(sz));
+      } catch (e) {}
+    });
 
     // ============================================================
     // Gauges + Fleet panels render කරන්න (දැන් Vehicles data ready)
@@ -71,7 +91,6 @@ async function loadDashboard() {
     }
 
     initVehicleLookup_();
-    loadFleetFuelChart_();
     loadExpiringPanels_();
     loadFleetTotalCostChart_();
   } catch (err) {

@@ -63,6 +63,7 @@
   <button class="nav-item" data-view="jobcards" data-tooltip="Job Cards"><span class="ico">🛠️</span>Workshop Jobs</button>
   <button class="nav-item" data-view="Lubricant" data-tooltip="Lubricant Management"><span class="ico">🛢️</span>Lubricant Management</button>
   <button class="nav-item" data-view="maintenance" data-tooltip="Service & Maintenance"><span class="ico">🔧</span>Service & Maintenance</button>
+  <button class="nav-item" data-view="iou" data-tooltip="IOU Recorder"><span class="ico">🧾</span>IOU Recorder</button>
 
   <div class="nav-section-label">Employees</div>
   <button class="nav-item" data-view="employees" data-tooltip="Employees"><span class="ico">👨‍✈️</span>Employees</button>
@@ -145,6 +146,7 @@
               </div>
             </div>
 
+            <!-- 5. Legend (labels only) is added after the Status filter -->
             <!-- 4. Status (Multi-Select) -->
             <div class="kpi-multi-select" id="kpiFilterStatusWrap">
               <div class="kpi-ms-display" onclick="toggleKpiDropdown('kpiFilterStatusWrap')">
@@ -157,14 +159,21 @@
                 <label class="kpi-ms-item"><input type="checkbox" value="No Data" checked onchange="updateKpiMultiSelect('kpiFilterStatusWrap')"> ⚪ No Data</label>
               </div>
             </div>
+
+            <!-- Legend for the donut colours (labels only; counts are under each donut) -->
+            <div class="kpi-filter-legend">
+              <span><i class="kpi-dot" style="background:#16a34a"></i>Achieved</span>
+              <span><i class="kpi-dot" style="background:#dc2626"></i>Not Achieved</span>
+              <span><i class="kpi-dot" style="background:#94a3b8"></i>No Data</span>
+            </div>
           </div>
         </div>
 
         <!-- ✅ KPI Loading Skeleton -->
-        <div id="kpiLoadingSkeleton" class="kpi-grid" style="display: flex;">
-          <div class="skeleton-loader" style="height: 380px; border-radius: 16px;"></div>
-          <div class="skeleton-loader" style="height: 380px; border-radius: 16px;"></div>
-          <div class="skeleton-loader" style="height: 380px; border-radius: 16px;"></div> <!-- ✅ 3වෙනි පෙට්ටිය -->
+        <div id="kpiLoadingSkeleton" class="kpi-grid">
+          <div class="skeleton-loader"></div>
+          <div class="skeleton-loader"></div>
+          <div class="skeleton-loader"></div> <!-- ✅ 3වෙනි පෙට්ටිය -->
         </div>
 
         <!-- ✅ New KPI Cards (මුලින්ම හංගලා තියෙන්නේ) -->
@@ -263,6 +272,25 @@
           </div>
         </div>
 
+        <!-- Charts heading + one selector row for all charts -->
+        <div class="kpi-charts-head">
+          <div class="kpi-charts-head-text">
+            <h2>Monthly Comparison</h2>
+            <p>Actual performance against the standard for each KPI</p>
+          </div>
+          <div class="chart-controls-group">
+            <select id="kpiAllChartView" onchange="changeAllKpiChartState('view', this.value)">
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly</option>
+              <option value="quarterly">Quarterly</option>
+            </select>
+            <select id="kpiAllChartType" onchange="changeAllKpiChartState('type', this.value)">
+              <option value="line">📈 Line</option>
+              <option value="column">📊 Column</option>
+            </select>
+          </div>
+        </div>
+
         <!-- ✅ KPI Charts Grid (3 Charts) -->
         <div class="kpi-charts-grid" id="kpiChartsGrid">
           <!-- JS එකෙන් Charts ටික මෙතනට එයි -->
@@ -305,9 +333,10 @@
           
           <!-- Left Top: Cost Chart -->
           <div class="panel dash-grid-cost">
-            <div class="chart-toolbar">
-              <h2 style="font-size:16px;">All Vehicles — Monthly Total Cost</h2>
-              <div style="display:flex; gap:8px;">
+            <div class="chart-toolbar fleet-cost-toolbar">
+              <h2 class="fleet-cost-title">Monthly Total Cost (All Vehicles)</h2>
+              <div class="fleet-cost-total" id="fleetCostTotal"></div>
+              <div class="fleet-cost-filters">
                 <select id="fleetCostChartYear"></select>
                 <select id="fleetCostChartMonth"></select>
                 <select id="fleetCostChartType">
@@ -317,26 +346,7 @@
               </div>
             </div>
             <div class="panel-body" id="fleetCostChartContainer">
-              <div class="skeleton-loader" style="min-height: 240px;"></div>
-            </div>
-          </div>
-
-          <!-- Left Bottom: Fuel Chart -->
-          <div class="panel dash-grid-fuel">
-            <div class="chart-toolbar">
-              <h2 style="font-size:16px;">All Vehicles — Monthly Total Fuel Comparison</h2>
-              <div style="display:flex; gap:8px;">
-                <select id="fleetFuelYear"></select>
-                <select id="fleetFuelMonth"></select>
-                <select id="fleetFuelType">
-                  <option value="All">All (Diesel + Petrol)</option>
-                  <option value="Diesel">Diesel</option>
-                  <option value="Petrol">Petrol</option>
-                </select>
-              </div>
-            </div>
-            <div class="panel-body" id="fleetFuelComboChart">
-              <div class="skeleton-loader" style="min-height: 180px;"></div>
+              <div class="skeleton-loader" style="min-height: 300px;"></div>
             </div>
           </div>
 
@@ -359,6 +369,11 @@
 
         </div>
 
+        <!-- Cost breakdown cards (follow the Year / Month filter of the cost chart) -->
+        <div class="cost-cards-row" id="fleetCostCards">
+          <div class="cost-card"></div><div class="cost-card"></div><div class="cost-card"></div>
+          <div class="cost-card"></div><div class="cost-card"></div><div class="cost-card"></div>
+        </div>
         <div class="lookup-triple-row" style="grid-template-columns:1fr 1fr; margin-top:18px;">
           <div class="panel">
             <div class="panel-head"><h2>License Expiring (within 30 days)</h2></div>
@@ -443,6 +458,7 @@
   <div id="licenseInsuranceContent"></div>
 </section>
     <section class="view" id="view-Lubricant"></section>
+    <section class="view" id="view-iou"></section>
     <section class="view" id="view-Accident"></section>
     <!-- BOOKING VIEW -->
     <section class="view" id="view-bookings">
@@ -906,6 +922,7 @@
 <script src="js/maintenance/subtabs.js"></script>
 <script src="js/core/chart-zoom.js"></script>
 <script src="js/fuel/fuel-lubricant-overview.js"></script>
+<script src="js/iou/iou-recorder.js"></script>
 <script src="js/settings/user-settings.js"></script>
 <script src="js/dashboard/kpi-builder.js"></script>
 <script src="js/vehicles/vehicle-report.js"></script>
