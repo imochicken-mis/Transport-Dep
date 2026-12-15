@@ -67,7 +67,10 @@ function loadBookingsForDate(dateStr) {
   const dFilter = document.getElementById("bookFilterDriver")?.value || "All";
   const tFilter = document.getElementById("bookFilterTime")?.value || "All";
 
+  const sFilter = document.querySelector("#bookStatusBtns .bk-status-btn.active")?.dataset.status || "All";
+
   const bookings = (cache.Bookings || []).filter(b => {
+    if (sFilter !== "All" && String(b.Status || "Pending") !== sFilter) return false;
     const isDateMatch = dateStr >= b["From Date"] && dateStr <= b["To Date"]; if (!isDateMatch) return false;
     const isVehicleMatch = String(b["Vehicle No"] || "").toLowerCase().includes(vFilter); if (!isVehicleMatch) return false;
     if (dFilter !== "All") { if (String(b["Driver Name"] || "").trim() !== dFilter) return false; }
@@ -354,6 +357,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const applyFilter = () => { const titleText = document.getElementById("selectedDateTitle").textContent; const dateStr = titleText.replace("Bookings: ", ""); if (dateStr !== "Select a date") loadBookingsForDate(dateStr); };
     vFilterInput.addEventListener("input", applyFilter); tFilterSelect.addEventListener("change", applyFilter);
     document.getElementById("bookFilterDriver")?.addEventListener("change", applyFilter);
+    // Pending / Accepted / Rejected toggle buttons (click again to clear)
+    document.querySelectorAll("#bookStatusBtns .bk-status-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const wasActive = btn.classList.contains("active");
+        document.querySelectorAll("#bookStatusBtns .bk-status-btn").forEach(b => b.classList.remove("active"));
+        if (!wasActive) btn.classList.add("active");
+        applyFilter();
+      });
+    });
   }
 });
 

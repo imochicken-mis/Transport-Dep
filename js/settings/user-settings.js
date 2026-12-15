@@ -78,6 +78,7 @@ const SETTINGS_TABS_ = [
   { key: "vehicles", label: "Vehicle Master", icon: "🚗" }, { key: "employees", label: "Employees (Full)", icon: "👨‍✈️" },
   { key: "drivers", label: "Employees > Drivers", icon: "🚙" }, { key: "mechanics", label: "Employees > Mechanics", icon: "🔧" },
   { key: "fuel", label: "Fuel", icon: "⛽" }, { key: "Lubricant", label: "Lubricant", icon: "🛢️" },
+  { key: "Tyre", label: "Tyre", icon: "🛞" }, { key: "Battery", label: "Battery", icon: "🔋" },
   { key: "maintenance", label: "Maintenance (Full)", icon: "🛠️" }, { key: "serviceRecords", label: "Maintenance > Service", icon: "⚙️" },
   { key: "repairParts", label: "Maintenance > Repair", icon: "🔨" }, { key: "licenseInsurance", label: "License & Ins. (Full)", icon: "🛡️" },
   { key: "License", label: "License & Ins. > License", icon: "📄" }, { key: "Insurance", label: "License & Ins. > Insurance", icon: "🛡️" },

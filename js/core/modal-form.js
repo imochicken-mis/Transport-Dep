@@ -6,6 +6,14 @@ const modalForm = document.getElementById("modalForm");
 const modalTitle = document.getElementById("modalTitle");
 document.getElementById("modalCloseBtn")?.addEventListener("click", closeForm);
 
+// "1" / "12" / "amj-5" → AMJ-000001 / AMJ-000012 / AMJ-000005 (anything else is left as typed)
+const JOBCARD_SHORTCUT_MODULES_ = ["Lubricant", "Tyre", "Battery"];
+function normalizeJobCardNo_(v) {
+  const s = String(v || "").trim();
+  const m = s.match(/^(?:amj[\s-]*)?(\d+)$/i);
+  return m ? `AMJ-${m[1].padStart(6, "0")}` : s;
+}
+
 async function openForm(key, existing) {
   if (key === "tripInfo") { openTripInfoModal(existing, !!existing); return; }
   
@@ -107,6 +115,15 @@ async function openForm(key, existing) {
       };
       jtSel.addEventListener("change", () => updateDetail(""));
       updateDetail(existing ? existing["Type"] : "");
+    }
+  }
+
+  // Lubricant / Tyre / Battery: typing just "1" in Job Card No becomes AMJ-000001
+  if (JOBCARD_SHORTCUT_MODULES_.includes(key)) {
+    const jcInput = modalForm.querySelector('[name="JobCardNo"]');
+    if (jcInput) {
+      jcInput.placeholder = "e.g. 1  →  AMJ-000001";
+      jcInput.addEventListener("blur", () => { jcInput.value = normalizeJobCardNo_(jcInput.value); });
     }
   }
 
@@ -294,6 +311,7 @@ async function setupBookingAvailabilityLogic_(existing) {
   if (!cache.Vehicles || cache.Vehicles.length === 0) try { cache.Vehicles = await Api.list("Vehicles"); } catch (e) {}
   if (!cache.Drivers || cache.Drivers.length === 0) try { cache.Drivers = await Api.list("Drivers"); } catch (e) {}
   if (!cache.Bookings) try { cache.Bookings = await Api.list("Bookings"); } catch (e) {}
+  try { cache.Attendance = await Api.list("Attendance"); } catch (e) { cache.Attendance = cache.Attendance || []; }   // drivers on Leave / Absent are not offered
 
   const allVehicles = cache.Vehicles || [];
   const uniquePurposes = [...new Set(allVehicles.map(v => String(v.Purpose || "").trim()).filter(Boolean))].sort();
@@ -327,6 +345,11 @@ async function setupBookingAvailabilityLogic_(existing) {
 
     const currentBookingId = existing ? existing.ID : null; const bookings = cache.Bookings || [];
     const busyVehicles = new Set(); const busyDrivers = new Set();
+    // drivers marked Absent / Leave on any day of the booking are not available either
+    (cache.Attendance || []).forEach(a => {
+      const st = String(a.Status || "").trim().toLowerCase(); const d = String(a.Date || "").slice(0, 10);
+      if ((st === "absent" || st === "leave") && d >= fDate && d <= tDate && a["Employee Name"]) busyDrivers.add(String(a["Employee Name"]).trim().toUpperCase());
+    });
 
     bookings.forEach(b => {
       if (b.Status === "Rejected") return;
@@ -485,6 +508,8 @@ modalForm?.addEventListener("submit", async (e) => {
   mod.fields.filter(f => f.type === "checkbox").forEach(f => { data[f.key] = formData.has(f.key) ? "Yes" : "No"; });
   const computedField = mod.fields.find((f) => f.computedFrom);
   if (computedField && modalForm.dataset[computedField.key] !== undefined) data[computedField.key] = modalForm.dataset[computedField.key];
+
+  if (JOBCARD_SHORTCUT_MODULES_.includes(activeModuleKey) && data["JobCardNo"]) data["JobCardNo"] = normalizeJobCardNo_(data["JobCardNo"]);
 
   Object.keys(data).forEach((key) => { if (data[key] === "") delete data[key]; });
 

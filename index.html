@@ -62,6 +62,8 @@
   <div class="nav-section-label">Automobile Dep</div>
   <button class="nav-item" data-view="jobcards" data-tooltip="Job Cards"><span class="ico">🛠️</span>Workshop Jobs</button>
   <button class="nav-item" data-view="Lubricant" data-tooltip="Lubricant Management"><span class="ico">🛢️</span>Lubricant Management</button>
+  <button class="nav-item" data-view="Tyre" data-tooltip="Tyre Management"><span class="ico">🛞</span>Tyre Management</button>
+  <button class="nav-item" data-view="Battery" data-tooltip="Battery Management"><span class="ico">🔋</span>Battery Management</button>
   <button class="nav-item" data-view="maintenance" data-tooltip="Service & Maintenance"><span class="ico">🔧</span>Service & Maintenance</button>
   <button class="nav-item" data-view="iou" data-tooltip="IOU Recorder"><span class="ico">🧾</span>IOU Recorder</button>
 
@@ -458,6 +460,8 @@
   <div id="licenseInsuranceContent"></div>
 </section>
     <section class="view" id="view-Lubricant"></section>
+    <section class="view" id="view-Tyre"></section>
+    <section class="view" id="view-Battery"></section>
     <section class="view" id="view-iou"></section>
     <section class="view" id="view-Accident"></section>
     <!-- BOOKING VIEW -->
@@ -488,15 +492,22 @@
           
           <!-- ⬇️ අලුත් Filter බාර් එක ⬇️ -->
           <div class="booking-filters" style="flex-wrap: wrap;"> <!-- flex-wrap එකතු කළා -->
+            <div class="booking-filter-row" style="flex: 1 1 100%;">
+              <select id="bookFilterTime" style="flex: 1 1 auto; min-width:0;">
+                <option value="All">All Times</option>
+                <option value="Morning">Morning (6am - 12pm)</option>
+                <option value="Afternoon">Afternoon (12pm - 6pm)</option>
+                <option value="Evening">Evening (After 6pm)</option>
+              </select>
+              <div class="booking-status-btns" id="bookStatusBtns">
+                <button type="button" class="bk-status-btn bk-pending" data-status="Pending">Pending</button>
+                <button type="button" class="bk-status-btn bk-accepted" data-status="Approved">Accepted</button>
+                <button type="button" class="bk-status-btn bk-rejected" data-status="Rejected">Rejected</button>
+              </div>
+            </div>
             <input type="text" id="bookFilterVehicle" placeholder="Filter by Vehicle..." style="flex: 1 1 45%;">
             <select id="bookFilterDriver" style="flex: 1 1 45%;">
               <option value="All">All Drivers</option>
-            </select>
-            <select id="bookFilterTime" style="flex: 1 1 100%;">
-              <option value="All">All Times</option>
-              <option value="Morning">Morning (6am - 12pm)</option>
-              <option value="Afternoon">Afternoon (12pm - 6pm)</option>
-              <option value="Evening">Evening (After 6pm)</option>
             </select>
           </div>
           <!-- ⬆️ අලුත් Filter බාර් එක ⬆️ -->
@@ -553,11 +564,8 @@
       <div class="dash-tabs" id="attendanceDeptTabs">
         <button class="dash-tab-btn active" data-dept="Transport">Transport Dept</button>
         <button class="dash-tab-btn" data-dept="Automobile">Automobile Dept</button>
-      </div>
-
-      <!-- ✅ Save All Defaults බටන් එක -->
-      <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
-        <button class="btn btn-primary" id="bulkSaveBtn" onclick="saveAllDefaults_()" style="display: none;">
+        <!-- Save All Present: same row as the department tabs, right aligned -->
+        <button class="btn btn-primary" id="bulkSaveBtn" onclick="saveAllDefaults_()" style="display: none; margin-left: auto;">
           💾 Save All Present
         </button>
       </div>

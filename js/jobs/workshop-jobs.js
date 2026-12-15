@@ -43,18 +43,28 @@ function reportPreviewEmpty_(modalId, msg) {
 }
 function showReportPreview_(modalId, o) {
   const r = document.getElementById(modalId + "Result"); if (!r) return;
+  const dd = (rp, cls, label, cb) => o.dropdown
+    ? `<div class="rep-dd"><button type="button" class="btn ${cls}" data-rp="${rp}">${label} ▾</button><div class="rep-dd-menu"><button type="button" data-rp="${rp}-s">Summary</button><button type="button" data-rp="${rp}-d">Detail</button><button type="button" data-rp="${rp}-b">Bills Only</button></div></div>`
+    : `<button type="button" class="btn ${cls}" data-rp="${rp}">${label}</button>`;
   r.style.display = "flex";
   r.innerHTML = `
     <div class="rep-toolbar">
       <div class="rep-title"><b>${o.title}</b><span>${o.meta}</span></div>
       <div class="rep-actions">
-        <button type="button" class="btn btn-primary" data-rp="excel">Download Excel</button>
-        <button type="button" class="btn btn-amber" data-rp="pdf">Download PDF</button>
+        ${dd("excel", "btn-primary", "Download Excel")}
+        ${dd("pdf", "btn-amber", "Download PDF")}
       </div>
     </div>
     <div class="table-scroll rep-table"><table><thead><tr>${o.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${o.tableRows}</tbody></table></div>`;
+  if (o.dropdown) {
+    r.querySelector('[data-rp="excel-s"]').onclick = () => o.onExcel("summary"); r.querySelector('[data-rp="excel-d"]').onclick = () => o.onExcel("detail");
+    r.querySelector('[data-rp="excel-b"]').onclick = () => o.onExcel("bills"); r.querySelector('[data-rp="pdf-b"]').onclick = () => o.onPdf("bills");
+    r.querySelector('[data-rp="pdf-s"]').onclick = () => o.onPdf("summary"); r.querySelector('[data-rp="pdf-d"]').onclick = () => o.onPdf("detail");
+    r.querySelector('[data-rp="excel"]').onclick = (e) => e.preventDefault(); r.querySelector('[data-rp="pdf"]').onclick = (e) => e.preventDefault();
+  } else {
   r.querySelector('[data-rp="excel"]').onclick = o.onExcel;
   r.querySelector('[data-rp="pdf"]').onclick = o.onPdf;
+  }
   // if a filter is changed after the report was run, the downloads are switched off until it is run again
   const modal = document.getElementById(modalId);
   const stale = () => {
@@ -197,7 +207,7 @@ function openGenericReportModal(key, title) {
 
   // Vehicle filter for the cost / history tabs: searchable list (All Vehicles or one vehicle number)
   const vehField = document.getElementById("genRepVehicleBox").closest(".vsearch-field");
-  if (["fuel", "Lubricant", "serviceRecords", "repairParts"].includes(key)) {
+  if (["fuel", "Lubricant", "Tyre", "Battery", "serviceRecords", "repairParts"].includes(key)) {
     const rowsForTab = cache[MODULES[key].sheet] || [];
     setupVehicleSearch_([...new Set(rowsForTab.map(r => String(r.VehicleID || "").trim()).filter(Boolean))].sort());
     vehField.style.display = "";
@@ -225,6 +235,8 @@ function openGenericReportModal(key, title) {
 const GEN_REP_EXTRA_ = {
   fuel:           { label: "Fuel Type",       all: "All Fuel Types",       field: "Fueltype" },
   Lubricant:      { label: "Lubricant Type",  all: "All Lubricant Types",  field: "Category" },
+  Tyre:           { label: "Tyre Position",   all: "All Positions",        field: "Position" },
+  Battery:        { label: "Battery Brand",   all: "All Brands",           field: "Brand" },
   serviceRecords: { label: "Service Type",    all: "All Service Types",    field: "ServiceType" },
   repairParts:    { label: "Repair Area",     all: "All Repair Areas",     field: "RepairArea" },
   License:        { label: "Status",          all: "All Status",           status: true },
@@ -243,16 +255,18 @@ function licenseStatusMap_(sheet) {
   };
 }
 
-function generateGenericReport_(format) {
+function generateGenericReport_(format, mode) {
   const key = activeModuleKey; const fromDate = document.getElementById("genRepFromDate").value; const toDate = document.getElementById("genRepToDate").value;
   if (!fromDate || !toDate) { alert("Please select both From and To dates."); return; }
 
   const mod = MODULES[key]; let rows = cache[mod.sheet] || [];
-  const dateKeyMap = { fuel: "Date", Lubricant: "Date", serviceRecords: "Date", repairParts: "Date", Accident: "AccidentDate", License: "ToDate", Insurance: "ToDate", drivers: "Enterd Date & Time", mechanics: "Enterd Date & Time" };
+  const dateKeyMap = { fuel: "Date", Lubricant: "Date", Tyre: "Date", Battery: "Date", serviceRecords: "Date", repairParts: "Date", Accident: "AccidentDate", License: "ToDate", Insurance: "ToDate", drivers: "Enterd Date & Time", mechanics: "Enterd Date & Time" };
   const dateKey = dateKeyMap[key] || "Date";
 
-  rows = rows.filter(r => { const d = String(r[dateKey] || ""); return d >= fromDate && d <= toDate; }).sort((a, b) => String(a[dateKey]).localeCompare(String(b[dateKey])));
-  const vehKey = ["fuel", "Lubricant", "serviceRecords", "repairParts"].includes(key) ? (document.getElementById("genRepVehicle").value || "All") : "All";
+  rows = rows.filter(r => { const d = String(r[dateKey] || "").slice(0, 10); return d >= fromDate && d <= toDate; }).sort((a, b) => String(a[dateKey]).localeCompare(String(b[dateKey])));
+  if (key === "iou" && mode === "bills") rows = (cache["IOU 2"] || []).filter(b => { const d = String(b.Date || "").slice(0, 10); return d >= fromDate && d <= toDate; }).map(b => ({ ...b, Date: String(b.Date || "").slice(0, 10) })).sort((a, b) => String(a.Date).localeCompare(String(b.Date)));
+  else if (key === "iou") rows = rows.map(r => { const t = iouTotalBills_(r["IOU No"]); return { ...r, "Date": String(r.Date || "").slice(0, 10), "IOU Amount": iouMoney_(r["IOU Amount"]), TotalBill: iouMoney_(t), Balance: iouMoney_(iouNum_(r["IOU Amount"]) - t) }; });
+  const vehKey = ["fuel", "Lubricant", "Tyre", "Battery", "serviceRecords", "repairParts"].includes(key) ? (document.getElementById("genRepVehicle").value || "All") : "All";
   if (vehKey !== "All") rows = rows.filter(r => String(r.VehicleID || "").trim() === vehKey);
   let vehTxt = vehKey !== "All" ? ` | Vehicle: ${vehKey}` : "";
   // extra filter (type / area / expiry status)
@@ -269,11 +283,15 @@ function generateGenericReport_(format) {
 
   if (key === "fuel") { headers = ["S/No", "Date", "Vehicle No", "Fuel Type", "Category", "Quantity (Ltr)", "Cost (Rs.)", "Odometer", "Location"]; colKeys = ["S/No", "Date", "VehicleID", "Fueltype", "Fuelcategory", "Liters", "Cost", "Odometer", "Location"]; costKey = "Cost"; }
   else if (key === "Lubricant") { headers = ["S/No", "Date", "Vehicle No", "Category", "Model", "Quantity (Ltr)", "Cost (Rs.)", "Odometer"]; colKeys = ["S/No", "Date", "VehicleID", "Category", "Model", "Quantity", "Cost", "Odometer"]; costKey = "Cost"; }
+  else if (key === "Tyre") { headers = ["S/No", "Date", "Vehicle No", "Job Card No", "Position", "Brand", "Size", "Quantity", "Cost (Rs.)", "Odometer"]; colKeys = ["S/No", "Date", "VehicleID", "JobCardNo", "Position", "Brand", "Size", "Quantity", "Cost", "Odometer"]; costKey = "Cost"; }
+  else if (key === "Battery") { headers = ["S/No", "Date", "Vehicle No", "Job Card No", "Brand", "Model / Capacity", "Quantity", "Cost (Rs.)", "Odometer"]; colKeys = ["S/No", "Date", "VehicleID", "JobCardNo", "Brand", "Model", "Quantity", "Cost", "Odometer"]; costKey = "Cost"; }
   else if (key === "serviceRecords") { headers = ["S/No", "Date", "Vehicle No", "Service Type", "Cost (Rs.)", "Next Due Date", "Next Due (Km)"]; colKeys = ["S/No", "Date", "VehicleID", "ServiceType", "Cost", "NextDueDate", "NextDueKM"]; costKey = "Cost"; }
   else if (key === "repairParts") { headers = ["S/No", "Date", "Vehicle No", "Job Card No", "Repair Area", "Repair", "Cost (Rs.)", "Remarks"]; colKeys = ["S/No", "Date", "VehicleID", "JobCardNo", "RepairArea", "Repair", "Cost", "Remarks"]; costKey = "Cost"; }
   else if (key === "Accident") { headers = ["S/No", "Accident Date", "Vehicle No", "Driver", "Location", "Type", "Severity", "Damage Cost (Rs.)", "Status", "Police No"]; colKeys = ["S/No", "AccidentDate", "VehicleID", "Driver", "AccidentLocation", "AccidentType", "Severity", "DamageCost", "Status ", "PoliceReportNo"]; costKey = "DamageCost"; }
   else if (key === "License") { headers = ["S/No", "Vehicle No", "User/Driver", "License", "Emission", "Fitness", "From Date", "To Date", "Days to Expiry", "Cost (Rs.)"]; colKeys = ["S/No", "VehicleID", "User", "License", "Emission", "Fitness", "FromDate", "ToDate", "LicenseExpiry", "Cost"]; costKey = "Cost"; }
   else if (key === "Insurance") { headers = ["S/No", "Vehicle No", "User/Driver", "Company", "Type", "Policy No", "From Date", "To Date", "Days to Expiry", "Cost (Rs.)"]; colKeys = ["S/No", "VehicleID", "User", "InsuranceCompany", "Type", "PolicyNo", "FromDate", "ToDate", "InsuranceExpiry", "Cost"]; costKey = "Cost"; }
+  else if (key === "iou" && mode === "bills") { headers = ["S/No", "Date", "IOU No", "Description", "Bill No", "MG No", "Bill Amount (Rs.)", "Location", "Department", "Project"]; colKeys = ["S/No", "Date", "IOU No", "Description", "Bill No", "MG No", "Bill Amount", "Location", "Department", "Project"]; costKey = "Bill Amount"; }
+  else if (key === "iou") { headers = ["S/No", "Date", "IOU No", "Description", "IOU Amount (Rs.)", "Total Bill Amount (Rs.)", "Balance Amount (Rs.)", "Status", "Settle Date"]; colKeys = ["S/No", "Date", "IOU No", "Description", "IOU Amount", "TotalBill", "Balance", "Status", "Settle Date"]; }
   else if (key === "jobrequests") { headers = ["S/No", "Job No", "Date", "Vehicle No", "Requested By", "Job Type", "Description", "Priority", "Required By", "Status"]; colKeys = ["S/No", "ID", "Date", "Vehicle No", "Requested By", "Job Type", "Description", "Priority", "Required By", "Status"]; costKey = ""; }
   else if (key === "drivers") { headers = ["S/No", "Driver Name", "MPL No", "NIC No", "Phone", "Position", "Assigned Vehicle", "License Expiry", "Status"]; colKeys = ["S/No", "Name", "MPLNO", "NICNO", "Phone", "Position", "AssignedVehicle", "LicenseExpiryDate", "Status"]; costKey = ""; }
   else if (key === "mechanics") { headers = ["S/No", "Mechanic Name", "NIC No", "Phone", "Specialization", "Status"]; colKeys = ["S/No", "Name", "NICNO", "Phone", "License", "Status"]; costKey = ""; }
@@ -299,12 +317,26 @@ function generateGenericReport_(format) {
     tableRows += `<tr style="font-weight:bold; background:#fffbeb;"><td colspan="${emptyCellsBefore}" style="text-align:right;">Total Cost:</td><td>Rs. ${totalCost.toLocaleString()}</td><td colspan="${emptyCellsAfter}"></td></tr>`;
   }
 
+  // IOU "Detail" report: every IOU row is followed by its bills (IOU 2)
+  if (key === "iou" && mode === "detail" && format !== "preview") {
+    const bh = ["Date", "Description", "Bill No", "MG No", "Bill Amount", "Location", "Department", "Project"];
+    tableRows = rows.map((r, i) => {
+      const bills = iouBillsOf_(r["IOU No"]);
+      const head = `<tr style="font-weight:bold;background:#eef2ff;">${colKeys.map((k) => `<td>${k === "S/No" ? i + 1 : (r[k] || "-")}</td>`).join("")}</tr>`;
+      const inner = bills.length
+        ? `<table style="width:100%;border-collapse:collapse;font-size:10px;"><thead><tr>${bh.map((h) => `<th style="background:#e2e8f0;color:#000;border:1px solid #ccc;padding:3px 5px;">${h}</th>`).join("")}</tr></thead><tbody>${bills.map((b) => `<tr>${bh.map((c) => `<td style="border:1px solid #ccc;padding:3px 5px;${c === "Bill Amount" ? "text-align:right;" : ""}">${c === "Bill Amount" ? iouMoney_(b[c]) : iouEsc_(c === "Date" ? String(b[c] || "").slice(0, 10) : (b[c] || "-"))}</td>`).join("")}</tr>`).join("")}</tbody><tfoot><tr style="font-weight:bold;background:#f1f5f9;"><td colspan="4" style="border:1px solid #ccc;padding:3px 5px;text-align:right;">Sub Total (IOU ${iouEsc_(r["IOU No"])})</td><td style="border:1px solid #ccc;padding:3px 5px;text-align:right;">${iouMoney_(bills.reduce((s, b) => s + iouNum_(b["Bill Amount"]), 0))}</td><td colspan="3" style="border:1px solid #ccc;"></td></tr></tfoot></table>`
+        : `<i>No bills recorded</i>`;
+      return head + `<tr><td></td><td colspan="${colKeys.length - 1}">${inner}</td></tr>`;
+    }).join("");
+  }
+
   if (format === "preview") {
     showReportPreview_("genericReportModal", {
       title: `${mod.title} Report`,
-      meta: `${fromDate} to ${toDate}${["fuel", "Lubricant", "serviceRecords", "repairParts"].includes(key) ? (vehKey !== "All" ? " · " + vehKey : " · All vehicles") : ""}${extraMeta} · ${rows.length} record${rows.length === 1 ? "" : "s"}${costKey ? ` · Total Rs. ${totalCost.toLocaleString()}` : ""}`,
+      meta: `${fromDate} to ${toDate}${["fuel", "Lubricant", "Tyre", "Battery", "serviceRecords", "repairParts"].includes(key) ? (vehKey !== "All" ? " · " + vehKey : " · All vehicles") : ""}${extraMeta} · ${rows.length} record${rows.length === 1 ? "" : "s"}${costKey ? ` · Total Rs. ${totalCost.toLocaleString()}` : ""}`,
       headers, tableRows,
-      onExcel: () => generateGenericReport_("excel"), onPdf: () => generateGenericReport_("pdf")
+      dropdown: key === "iou",
+      onExcel: (m) => generateGenericReport_("excel", m), onPdf: (m) => generateGenericReport_("pdf", m)
     });
     return;
   }

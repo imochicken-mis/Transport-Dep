@@ -66,7 +66,7 @@ const titleHtml = isSubModule ? "" : `
   </div>
 `;
 
-    const reportTabs = ['fuel', 'Lubricant', 'serviceRecords', 'repairParts', 'Accident', 'License', 'Insurance', 'drivers', 'mechanics', 'jobrequests'];
+    const reportTabs = ['fuel', 'Lubricant', 'Tyre', 'Battery', 'iou', 'serviceRecords', 'repairParts', 'Accident', 'License', 'Insurance', 'drivers', 'mechanics', 'jobrequests'];
     const showReportBtn = reportTabs.includes(key);
 
     root.innerHTML = `
@@ -187,8 +187,8 @@ const titleHtml = isSubModule ? "" : `
 }
 
 // ---- Period filter beside the search box (Fuel / Lubricant tables): same presets as the Workshop "Completed" column ----
-const TABLE_DATE_FIELDS_ = { fuel: "Date", Lubricant: "Date" };
-const tableDateFilter_ = { fuel: { preset: "7d", from: "", to: "" }, Lubricant: { preset: "7d", from: "", to: "" } };
+const TABLE_DATE_FIELDS_ = { fuel: "Date", Lubricant: "Date", Tyre: "Date", Battery: "Date", serviceRecords: "Date", repairParts: "Date", iou: "Date" };
+const tableDateFilter_ = { fuel: { preset: "7d", from: "", to: "" }, Lubricant: { preset: "7d", from: "", to: "" }, Tyre: { preset: "7d", from: "", to: "" }, Battery: { preset: "7d", from: "", to: "" }, serviceRecords: { preset: "7d", from: "", to: "" }, repairParts: { preset: "7d", from: "", to: "" }, iou: { preset: "7d", from: "", to: "" } };
 
 function tableDateBarHtml_(key) {
   const st = tableDateFilter_[key]; const r = filterRangeOf_(st);

@@ -30,8 +30,7 @@ function applyTabPermissions_(user) {
 
   const subTabMap = {
     "employees": ["drivers", "mechanics"],
-    "maintenance": ["servicerecords", "repairparts"],
-    "licenseinsurance": ["license", "insurance"],
+    "maintenance": ["servicerecords", "repairparts"],    "licenseinsurance": ["license", "insurance"],
     "dashboard": ["dashboard_kpi"],
     "attendance": ["attendance_transport", "attendance_automobile"]
   };
@@ -170,8 +169,7 @@ function showView(key) {
   viewTitle.textContent = navLabel ? navLabel.textContent.trim() : key;
   sidebar.classList.remove("open");
 
-  if (key === "maintenance") { renderMaintenanceGroup(); return; }
-  if (key === "licenseInsurance") { renderLicenseInsuranceGroup(); return; }
+  if (key === "maintenance") { renderMaintenanceGroup(); return; }  if (key === "licenseInsurance") { renderLicenseInsuranceGroup(); return; }
   if (key === "employees") { renderEmployeesGroup(); return; }
 
   if (key === "bookings") { loadBookingsView(); return; }
