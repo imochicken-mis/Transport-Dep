@@ -189,7 +189,7 @@ function renderKpiDailyTable_(year, month) {
   const cdef = kpiDefById_(currentKpiDetailId_);
   if (cdef) {
     let h = `<tr><th>Date / Metric</th>`;
-    let rA = `<tr><td>Value A</td>`, rB = `<tr><td>Value B</td>`, rR = `<tr><td>Result${cdef.unit ? " (" + cdef.unit + ")" : ""}</td>`;
+    let rA = `<tr><td>${kpiShortName_(cdef, "a")}</td>`, rB = `<tr><td>${cdef.formula.b ? kpiShortName_(cdef, "b") : "Value B"}</td>`, rR = `<tr><td>Result${cdef.unit ? " (" + cdef.unit + ")" : ""}</td>`;
     for (let day = 1; day <= daysInMonth; day++) {
       const wd = new Date(year, parseInt(month), day).getDay();
       h += `<th class="${wd === 0 || wd === 6 ? "weekend" : ""}">${String(day).padStart(2, "0")}</th>`;
@@ -544,6 +544,14 @@ function renderNewKpiHeader(meta) {
         <div class="kpi-new-formula-box">
           <div>${meta.formulaText}</div>
           <div class="f-calc">${meta.formulaCalc}</div>
+        </div>
+      </div>
+
+      <div class="kpi-new-nav">
+        <button type="button" class="kpi-nav-back" onclick="closeKpiDetail()">⬅ Back to Dashboard</button>
+        <div class="kpi-nav-arrows">
+          <button type="button" class="kpi-nav-arrow" title="Previous KPI" onclick="navigateKpiDirection_('prev')" ${kpiNavFirst_() ? 'disabled' : ''}>⬅</button>
+          <button type="button" class="kpi-nav-arrow" title="Next KPI" onclick="navigateKpiDirection_('next')" ${kpiNavLast_() ? 'disabled' : ''}>➡</button>
         </div>
       </div>
     </div>
@@ -979,3 +987,7 @@ function renderVehicleEfficiencyChart_(year, month, filteredTrips, pTransportVeh
   `;
 }
 
+
+// first / last KPI of the department on screen (prev / next arrows in the detail header)
+function kpiNavFirst_() { const ids = kpiOrderIds_(); return currentKpiDetailId_ === ids[0]; }
+function kpiNavLast_() { const ids = kpiOrderIds_(); return currentKpiDetailId_ === ids[ids.length - 1]; }

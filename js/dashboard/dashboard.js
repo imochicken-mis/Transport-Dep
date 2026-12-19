@@ -18,7 +18,7 @@ async function loadDashboard() {
     if (sec && sz.card) sec.style.setProperty("--kpi-card-h", sz.card + "px");
     if (sec && sz.chart) sec.style.setProperty("--kpi-chart-h", sz.chart + "px");
     const cg = document.getElementById("kpiChartsGrid");
-    if (cg && !cg.children.length) cg.innerHTML = '<div class="skeleton-loader kpi-chart-skel"></div>'.repeat(3);
+    if (cg && !cg.children.length) cg.innerHTML = '<div class="skeleton-loader kpi-chart-skel"></div>'.repeat(5);
   } catch (e) {}
 
   // ============================================================

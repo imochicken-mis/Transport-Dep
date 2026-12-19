@@ -31,6 +31,40 @@ function updateVehicleTotalCount_() {
 // ===================================================================
 // 7. CRUD RENDERER
 // ===================================================================
+// ---- Hide / Show the cards + charts above a table (remembered per tab) ----
+function overviewIdOf_(key) {
+  if (key === "vehicles") return "vehicleStatsCards";
+  if (key === "fuel") return "fuelOverview";
+  if (key === "Lubricant") return "lubeOverview";
+  if (key === "serviceRecords" || key === "repairParts") return `maintOverview-${key}`;
+  if (key === "License") return "licenseVisualization";
+  return "";
+}
+function overviewHidden_(key) { try { return localStorage.getItem("ov_hidden_" + key) === "1"; } catch (e) { return false; } }
+function applyOverviewState_(key) {
+  const el = document.getElementById(overviewIdOf_(key)); if (!el) return;
+  const hidden = overviewHidden_(key);
+  el.classList.toggle("overview-hidden", hidden);
+  const b = document.getElementById("ovBtn-" + key); if (b) b.textContent = hidden ? "👁 Show Overview" : "🙈 Hide Overview";
+}
+function toggleOverview_(key) {
+  try { localStorage.setItem("ov_hidden_" + key, overviewHidden_(key) ? "0" : "1"); } catch (e) {}
+  applyOverviewState_(key);
+}
+
+// Service / Repair / License sit under a shared page heading (the table's own heading row is hidden there),
+// so their Hide/Show Overview button goes to the right end of that page heading, beside the sub-tab buttons.
+function placeOverviewBtnInOuterHead_(key, target) {
+  if (target !== "maintenanceContent" && target !== "licenseInsuranceContent") return;
+  const subtabs = document.getElementById(target === "maintenanceContent" ? "maintenanceSubtabs" : "licenseInsuranceSubtabs");
+  if (!subtabs) return;
+  subtabs.querySelectorAll(".ov-outer-btn").forEach((b) => b.remove());
+  const btn = document.getElementById("ovBtn-" + key);
+  if (!btn) return;
+  btn.classList.add("ov-outer-btn"); btn.style.marginLeft = "12px";
+  subtabs.appendChild(btn);
+}
+
 async function renderModule(key, targetId) {
   const mod = MODULES[key];
   const resolvedTarget = targetId || `view-${key}`;
@@ -59,6 +93,7 @@ const titleHtml = isSubModule ? "" : `
       ${key === 'vehicles' ? `<span id="vehicleTotalCount" style="margin-left: auto; font-size: inherit; font-weight: 500; color: var(--muted, #64748b); white-space: nowrap;">Total: 0</span>` : ''}
     </h1>
     <div style="margin-left: 16px;">
+      ${overviewIdOf_(key) ? `<button class="btn" id="ovBtn-${key}" type="button" onclick="toggleOverview_('${key}')" style="padding: 6px 12px; font-size: 13px;">${overviewHidden_(key) ? "👁 Show Overview" : "🙈 Hide Overview"}</button>` : ""}
       ${key === 'vehicles' ? `<button class="btn" id="resetVehicleFilterBtn" style="display:none; background:#00245E; color:white; padding: 6px 12px; font-size: 13px;">Show All Types</button>` : ''}
       ${key === 'License' ? `<button class="btn" id="resetLicenseFilterBtn" style="display:none; background:#00245E; color:white; padding: 6px 12px; font-size: 13px;">Show All Licenses</button>` : ''}
       ${key === 'tripInfo' ? `<button class="btn btn-amber" onclick="openTripReportModal()" style="padding: 6px 12px; font-size: 13px;">📥 Report</button>` : ''}
@@ -99,6 +134,8 @@ const titleHtml = isSubModule ? "" : `
         </table>
       </div></div>`;
 
+    applyOverviewState_(key);
+    placeOverviewBtnInOuterHead_(key, resolvedTarget);
     document.getElementById(`addBtn-${key}`)?.addEventListener("click", () => openForm(key));
     document.getElementById(`search-${key}`).addEventListener("input", (e) => paintRows(key, e.target.value));
 

@@ -53,6 +53,7 @@ function kpiFilterPass_(row, f) {
 // Rows of a tab that fall in the period {year, month, day?, week?} (tabs without a date are not period-based)
 function kpiRowsInPeriod_(src, rows, p) {
   if (!src.dateField) return rows;
+  if (p.from) return rows.filter((r) => { const d = String(r[src.dateField] || "").slice(0, 10); return d >= p.from && d <= p.to; });
   const ym = `${p.year}-${String(Number(p.month) + 1).padStart(2, "0")}`;
   return rows.filter((r) => {
     const d = String(r[src.dateField] || "").slice(0, 10);
@@ -76,6 +77,10 @@ function kpiEvalMetric_(m, p) {
 }
 
 function kpiEvalDef_(def, p) {
+  if (def.calc) {                         // KPIs with their own calculation (kpi-dept.js)
+    const r = def.calc(p), hasData = r.b > 0;
+    return { a: r.a, b: r.b, value: hasData ? (r.a / r.b) * (def.formula.op === "ratio100" ? 100 : 1) : 0, hasData };
+  }
   const f = def.formula; const A = kpiEvalMetric_(f.a, p); const B = f.b ? kpiEvalMetric_(f.b, p) : { value: 0, count: 0 };
   let value = 0, hasData = false;
   if (f.op === "single") { value = A.value; hasData = A.count > 0; }
@@ -103,8 +108,18 @@ function kpiMetricText_(m) {
   });
   return fs.length ? `${t} where ${fs.join(" and ")}` : t;
 }
+// Short names for the two parts of a formula: "Approved Bookings ÷ Total Bookings" instead of the long sentences
+function kpiAutoShort_(m) {
+  if (!m) return "";
+  const src = KPI_DATA_TABS_[m.tab] || { fields: [] };
+  const fl = (src.fields.find((x) => x[0] === m.field) || [])[1] || m.field;
+  const vals = (m.filters || []).filter((f) => f.field && f.op === "=").map((f) => f.value).join(" ");
+  if (m.agg === "count") return `${vals ? vals + " " : "Total "}${m.tab}`;
+  return (m.agg === "sum" ? "Total " : (m.agg === "avg" ? "Avg " : "Distinct ")) + fl;
+}
+function kpiShortName_(def, k) { return (def.short && def.short[k]) || kpiAutoShort_(def.formula[k]); }
 function kpiFormulaText_(def) {
-  const f = def.formula; const a = kpiMetricText_(f.a), b = f.b ? kpiMetricText_(f.b) : "";
+  const f = def.formula; const a = kpiShortName_(def, "a"), b = f.b ? kpiShortName_(def, "b") : "";
   if (f.op === "single") return `= ${a}`;
   if (f.op === "ratio100") return `= (${a} ÷ ${b}) × 100`;
   if (f.op === "ratio") return `= ${a} ÷ ${b}`;
@@ -137,7 +152,8 @@ async function loadKpiDefs_() {
     const n = parseInt(String(r["KPI No"]).replace(/\D/g, ""), 10); if (isNaN(n)) return null;
     return { id: "kpi" + n, n, no: String(r["KPI No"]), name: String(r["KPI Name"] || ""), purpose: String(r.Purpose || ""), unit: String(r.Unit || ""),
              standard: Number(r.Standard) || 0, dir: String(r.Direction || "Higher").toLowerCase().startsWith("l") ? "lower" : "higher", formula: f };
-  }).filter(Boolean).sort((a, b) => a.n - b.n);
+  }).filter((d) => d && d.n > 10).sort((a, b) => a.n - b.n);   // KPI 01-10 are built in (kpi-dept.js)
+  kpiCustomDefs_ = (typeof KPI_BUILTIN_DEFS_ !== "undefined" ? KPI_BUILTIN_DEFS_.slice() : []).concat(kpiCustomDefs_);
   kpiCustomDefs_.forEach((d) => { KPI_META_[d.id] = { no: d.no, name: d.name }; });
   await kpiEnsureSheets_(kpiCustomDefs_.flatMap((d) => [d.formula.a, d.formula.b].filter(Boolean).map((m) => m.tab)));
 }
@@ -151,7 +167,7 @@ function kpiCustomCardHtml_(d) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const titleJs = esc(`${d.no}: ${d.name}`).replace(/'/g, "\\'");
   return `<div class="kpi-card-pro" data-custom="1" onclick="openKpiDetail_('${d.id}', '${titleJs}')" style="cursor: pointer;">
-    <div class="kpi-top-row"><span class="kpi-icon">📊</span><div class="kpi-label-number">${esc(d.no)}</div><div class="kpi-toggle"></div></div>
+    <div class="kpi-top-row"><span class="kpi-icon">${d.icon || "📊"}</span><div class="kpi-label-number">${esc(d.no)}</div><div class="kpi-toggle"></div></div>
     <div class="kpi-title-pro">${esc(d.name)}</div>
     <div class="kpi-value-row"><span class="kpi-value-pro" id="${d.id}-value">0.00</span><span class="kpi-unit">${esc(d.unit)}</span></div>
     <div class="kpi-badge-row">
@@ -186,6 +202,8 @@ function renderCustomKpiCards_(year, month, selectedKpis, selectedStatuses) {
       dd.appendChild(lab);
     });
   }
+
+  selectedKpis = getSelectedKpiValues_("kpiFilterNameWrap");   // the list may just have gained the new KPIs' checkboxes
 
   kpiCustomDefs_.forEach((d) => {
     let card = document.querySelector(`#${d.id}-value`)?.closest(".kpi-card-pro");
@@ -266,7 +284,7 @@ function renderKpiManagerList_() {
         <td><span class="kpi-mgr-pill ${retired ? "off" : "on"}">${retired ? "Retired" : "Active"}</span></td>
         <td class="kpi-mgr-actions"><button type="button" class="btn" data-act="toggle" data-no="${r["KPI No"]}">${retired ? "Activate" : "Retire"}</button>
         <button type="button" class="btn" data-act="delete" data-no="${r["KPI No"]}">Delete</button></td></tr>`;
-    }).join("")}</tbody></table></div>` : `<p class="hint" style="padding:6px 0 14px;">No custom KPIs yet. KPI 01 to KPI 03 are built into the system.</p>`;
+    }).join("")}</tbody></table></div>` : `<p class="hint" style="padding:6px 0 14px;">No custom KPIs yet. KPI 01 to KPI 10 are built into the system.</p>`;
   e.body.innerHTML = `<p class="form-intro">Create KPIs without any coding. A new KPI appears on the dashboard as soon as you save it.</p>
     ${body}<div style="margin-top:14px;"><button type="button" class="btn btn-primary" id="kpiMgrNewBtn">+ Create New KPI</button></div>`;
   document.getElementById("kpiMgrNewBtn").onclick = () => renderKpiBuilderForm_();
@@ -387,7 +405,7 @@ async function kbSave_(ev) {
   const saveBtn = document.getElementById("kb-save"); saveBtn.disabled = true; saveBtn.textContent = "Saving…";
   try {
     const rows = cache[KPI_DEFS_SHEET] || [];
-    const maxNo = Math.max(3, ...rows.map((r) => parseInt(String(r["KPI No"]).replace(/\D/g, ""), 10) || 0));
+    const maxNo = Math.max(10, ...rows.map((r) => parseInt(String(r["KPI No"]).replace(/\D/g, ""), 10) || 0));
     const no = "KPI " + String(maxNo + 1).padStart(2, "0");
     const rec = { "KPI No": no, "KPI Name": document.getElementById("kb-name").value.trim(), Purpose: document.getElementById("kb-purpose").value.trim(),
       Unit: document.getElementById("kb-unit").value.trim(), Standard: Number(std), Direction: document.getElementById("kb-dir").value === "lower" ? "Lower" : "Higher",

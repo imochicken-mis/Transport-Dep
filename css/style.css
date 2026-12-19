@@ -3329,6 +3329,7 @@ tbody td {
   min-height: 0;
   overflow: hidden;
 }
+.overview-hidden { display: none !important; }
 #attendanceDeptTabs { align-items: center; margin-bottom: 4px; }
 #attendanceGrid {
   margin-top: -6px;
@@ -3925,6 +3926,18 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 [data-theme="dark"] .kpi-ms-item:hover { background: rgba(255,255,255,0.05); }
 .kpi-ms-item input { accent-color: var(--steel); cursor: pointer; }
 .kpi-card-pro.hidden { display: none !important; }
+.kpi-card-pro.dept-hidden { display: none !important; }
+
+/* KPI department switch: right end of the "KPI Analysis Overview Dashboard" heading row */
+.dashboard-top-row .view-head.kpi-head-full { flex: 1 1 100%; width: 100%; }
+.kpi-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.kpi-dept-btns { display: flex; gap: 8px; margin-left: auto; }
+.kpi-dept-btn {
+  padding: 8px 16px; font-size: 13px; font-weight: 700; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  border: 2px solid var(--line); background: var(--card); color: var(--navy); transition: background .15s, color .15s, border-color .15s;
+}
+.kpi-dept-btn:hover { border-color: var(--steel); }
+.kpi-dept-btn.active { background: var(--navy-2, #00245E); border-color: var(--navy-2, #00245E); color: #fff; }
 .kpi-label-number { font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
 [data-theme="dark"] .kpi-label-number { color: #94a3b8; }
 
@@ -4947,3 +4960,38 @@ body.kpi-detail-open .kpi-charts-head{ display:none !important; }
 .rep-dd-menu button:first-child{ border-top:1px solid var(--line); border-radius:8px 8px 0 0; }
 .rep-dd-menu button:last-child{ border-radius:0 0 8px 8px; }
 .rep-dd-menu button:hover{ background:#eef2ff; color:#1d4ed8; }
+
+/* KPI cards: 5 per row (one department at a time), narrower cards */
+@media (min-width: 1000px) {
+  #kpiCardsContainer.kpi-grid, #kpiLoadingSkeleton.kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; justify-content: stretch; }
+  #kpiCardsContainer .kpi-card-pro { padding: 16px 14px; border-radius: 14px; }
+  #kpiCardsContainer .kpi-icon { font-size: 26px; }
+  #kpiCardsContainer .kpi-toggle { width: 38px; height: 21px; }
+  #kpiCardsContainer .kpi-toggle::after { width: 17px; height: 17px; }
+  #kpiCardsContainer .kpi-title-pro { font-size: 16px; letter-spacing: .3px; line-height: 1.2; min-height: 2.4em; }
+  #kpiCardsContainer .kpi-value-pro { font-size: 38px; }
+  #kpiCardsContainer .kpi-unit { font-size: 16px; }
+  #kpiCardsContainer .kpi-badge-row { flex-wrap: wrap; gap: 6px; }
+  #kpiCardsContainer .kpi-badge-standard { font-size: 12px; padding: 4px 10px; }
+  #kpiCardsContainer .kpi-status-badge { font-size: 16px; padding: 6px 14px; }
+  #kpiCardsContainer .kpi-donut { width: 132px; height: 132px; }
+  #kpiCardsContainer .kpi-donut-value { font-size: 24px; }
+  #kpiCardsContainer .kpi-card-pro { padding-top: 18px; padding-bottom: 20px; }
+  #kpiCardsContainer .kpi-donut-wrap { margin-top: 6px; }
+  #kpiCardsContainer .kpi-day-legend { gap: 10px; font-size: 12px; }
+}
+
+/* Individual KPI: Back to Dashboard + prev/next arrows sit in the header card (right side); the old top row is gone */
+body.kpi-detail-open #view-dashboard .dash-tabs { display: none !important; }
+.kpi-new-nav { flex: 0 0 190px; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 10px; margin-left: auto; }
+.kpi-nav-back { padding: 10px 14px; border-radius: 8px; border: none; background: var(--navy, #00245E); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,.1); white-space: nowrap; }
+.kpi-nav-back:hover { filter: brightness(1.15); }
+.kpi-nav-arrows { display: flex; gap: 8px; }
+.kpi-nav-arrow { flex: 1; height: 36px; border-radius: 8px; border: 1px solid var(--line, #dbe4ff); background: #fff; color: var(--navy); font-size: 16px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.kpi-nav-arrow:hover:not(:disabled) { border-color: var(--steel); }
+.kpi-nav-arrow:disabled { background: #f8fafc; color: #cbd5e1; cursor: not-allowed; }
+[data-theme="dark"] .kpi-nav-arrow { background: #1e293b; }
+@media (max-width: 900px) { .kpi-new-nav { flex: 1 1 100%; flex-direction: row; margin-left: 0; } .kpi-nav-back { flex: 1; } .kpi-nav-arrows { flex: 1; } }
+.kpi-new-header .kpi-new-left { flex: 1 1 260px; min-width: 260px; }
+.kpi-new-header .kpi-new-middle { flex: 1 1 250px; min-width: 250px; }
+.kpi-new-header .kpi-new-right { flex: 1.2 1 220px; min-width: 220px; }

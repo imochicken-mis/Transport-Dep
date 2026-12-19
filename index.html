@@ -113,8 +113,14 @@
       <!-- 0. KPI ANALYSIS SECTION (New) -->
       <div id="dash-kpi-section">
         <div class="dashboard-top-row" id="kpiMainHeader" style="align-items: flex-start; flex-wrap: wrap;">
-          <div class="view-head">
-            <h1>KPI Analysis Overview Dashboard</h1>
+          <div class="view-head kpi-head-full">
+            <div class="kpi-title-row">
+              <h1>KPI Analysis Overview Dashboard</h1>
+              <div class="kpi-dept-btns" id="kpiDeptBtns">
+                <button type="button" class="kpi-dept-btn active" data-dept="Transport">🚚 Transport Dep</button>
+                <button type="button" class="kpi-dept-btn" data-dept="Automobile">🔧 Automobile Dep</button>
+              </div>
+            </div>
             <p class="sub">Key Performance Indicators for the fleet.</p>
           </div>
           
@@ -175,7 +181,9 @@
         <div id="kpiLoadingSkeleton" class="kpi-grid">
           <div class="skeleton-loader"></div>
           <div class="skeleton-loader"></div>
-          <div class="skeleton-loader"></div> <!-- ✅ 3වෙනි පෙට්ටිය -->
+          <div class="skeleton-loader"></div>
+          <div class="skeleton-loader"></div>
+          <div class="skeleton-loader"></div>
         </div>
 
         <!-- ✅ New KPI Cards (මුලින්ම හංගලා තියෙන්නේ) -->
@@ -933,6 +941,7 @@
 <script src="js/iou/iou-recorder.js"></script>
 <script src="js/settings/user-settings.js"></script>
 <script src="js/dashboard/kpi-builder.js"></script>
+<script src="js/dashboard/kpi-dept.js"></script>
 <script src="js/vehicles/vehicle-report.js"></script>
 <script src="js/core/live-sync.js"></script>
 <script src="js/core/init.js"></script>
