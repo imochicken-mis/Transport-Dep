@@ -10,8 +10,12 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
 
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/mobile.css"></head>
+<link rel="stylesheet" href="css/style.css?v=20261229c">
+<link rel="stylesheet" href="css/mobile.css">
+<link rel="stylesheet" href="css/booking.css?v=20261224">
+<link rel="stylesheet" href="css/kpi-formula.css?v=20261224">
+<link rel="stylesheet" href="css/kpi-page.css?v=20261225b">
+<link rel="stylesheet" href="css/cost-report.css?v=20261229"></head>
 <body>
   <!-- ✅ Sidebar Tooltip Container -->
   <div id="sidebar-tooltip" class="sidebar-tooltip"></div>
@@ -48,7 +52,9 @@
       <span class="brand-subtitle">Imo Chicken & Agro (Pvt) Ltd</span>
     </div>
     <nav class="nav">
-  <button class="nav-item active" data-view="dashboard" data-tooltip="Dashboard"><span class="ico">📊</span>Dashboard</button>
+  <button class="nav-item active" data-view="kpi" data-tooltip="KPI Analysis"><span class="ico">🎯</span>KPI Analysis</button>
+  <button class="nav-item" data-view="dashboard" data-tooltip="Dashboard"><span class="ico">📊</span>Dashboard</button>
+  <button class="nav-item" data-view="costReport" data-tooltip="Vehicle Cost Report"><span class="ico">🧮</span>Vehicle Cost Report</button>
 
   <div class="nav-section-label">Transport Dep</div>
   <button class="nav-item" data-view="vehicles" data-tooltip="Vehicle Master"><span class="ico">🚗</span>Vehicle Master</button>
@@ -94,20 +100,20 @@
   <!-- Topbar (mobile) -->
   <header class="topbar">
     <button class="hamburger" id="hamburgerBtn">☰</button>
-    <span class="topbar-title" id="viewTitle">Dashboard</span>
+    <span class="topbar-title" id="viewTitle">KPI Analysis</span>
   </header>
 
   <!-- Main content -->
   <main class="content">
 
-    <!-- DASHBOARD -->
-            <section class="view active" id="view-dashboard">
-      
-            <!-- Tabs (Buttons) -->
-      <div class="dash-tabs">
-        <button class="dash-tab-btn active" data-target="kpi">KPI Analysis</button>
-        <button class="dash-tab-btn" data-target="fleet">Overall Analysis</button>
-        <button class="dash-tab-btn" data-target="vehicle">Individual Analysis</button>
+    <!-- KPI ANALYSIS (own sidebar tab): Overall Dashboard + one tab per KPI -->
+    <section class="view active" id="view-kpi">
+      <div class="dash-tabs kpi-page-tabs" id="kpiPageTabs">
+        <button type="button" class="kpi-page-tab active" data-kpi="">Overall Dashboard</button>
+        <div class="kpi-dept-btns" id="kpiDeptBtns">
+          <button type="button" class="kpi-dept-btn active" data-dept="Transport">🚚 Transport Dep</button>
+          <button type="button" class="kpi-dept-btn" data-dept="Automobile">🔧 Automobile Dep</button>
+        </div>
       </div>
 
       <!-- 0. KPI ANALYSIS SECTION (New) -->
@@ -116,10 +122,6 @@
           <div class="view-head kpi-head-full">
             <div class="kpi-title-row">
               <h1>KPI Analysis Overview Dashboard</h1>
-              <div class="kpi-dept-btns" id="kpiDeptBtns">
-                <button type="button" class="kpi-dept-btn active" data-dept="Transport">🚚 Transport Dep</button>
-                <button type="button" class="kpi-dept-btn" data-dept="Automobile">🔧 Automobile Dep</button>
-              </div>
             </div>
             <p class="sub">Key Performance Indicators for the fleet.</p>
           </div>
@@ -201,7 +203,7 @@
               <span class="kpi-unit">%</span>
             </div>
             <div class="kpi-badge-row">
-              <div class="kpi-badge-standard">STANDARD: <span>95.00%</span></div> <!-- ✅ 95% කළා -->
+              <div class="kpi-badge-standard">STANDARD: <span>≥ 95.00%</span></div> <!-- ✅ 95% කළා -->
               <div class="kpi-status-badge" id="kpi1-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
             </div>
             <div class="kpi-progress-line"></div>
@@ -232,7 +234,7 @@
               <span class="kpi-unit">Trips</span>
             </div>
             <div class="kpi-badge-row">
-              <div class="kpi-badge-standard">STANDARD: <span>5.00</span></div>
+              <div class="kpi-badge-standard">STANDARD: <span>≥ 5.00</span></div>
               <div class="kpi-status-badge" id="kpi2-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
             </div>
             <div class="kpi-progress-line"></div>
@@ -263,7 +265,7 @@
               <span class="kpi-unit">Km/L</span>
             </div>
             <div class="kpi-badge-row">
-              <div class="kpi-badge-standard">STANDARD: <span>10.00</span></div>
+              <div class="kpi-badge-standard">STANDARD: <span>≥ 10.00</span></div>
               <div class="kpi-status-badge" id="kpi3-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
             </div>
             <div class="kpi-progress-line"></div>
@@ -324,8 +326,21 @@
         </div>
       </div>
 
+    </section>
+
+    <!-- DASHBOARD -->
+            <section class="view" id="view-dashboard">
+      
+            <!-- Tabs (Buttons) -->
+      <div class="dash-tabs">
+        <button class="dash-tab-btn active" data-target="fleet">Overall Analysis</button>
+        <button class="dash-tab-btn" data-target="vehicle">Individual Analysis</button>
+        <button class="dash-tab-btn" data-target="trp">TRP Dep Dash</button>
+        <button class="dash-tab-btn" data-target="atm">ATM Dep Dash</button>
+      </div>
+
       <!-- 1. FLEET OVERVIEW SECTION -->
-      <div id="dash-fleet-section" style="display: none;"> <!-- ⬅️ මේකට display: none; දාන්න -->
+      <div id="dash-fleet-section">
         <div class="dashboard-top-row">
           <div class="view-head">
             <h1>Overall Analysis</h1>
@@ -384,27 +399,33 @@
           <div class="cost-card"></div><div class="cost-card"></div><div class="cost-card"></div>
           <div class="cost-card"></div><div class="cost-card"></div><div class="cost-card"></div>
         </div>
-        <div class="lookup-triple-row" style="grid-template-columns:1fr 1fr; margin-top:18px;">
-          <div class="panel">
-            <div class="panel-head"><h2>License Expiring (within 30 days)</h2></div>
-            <div class="panel-body table-scroll" id="licenseExpiringList">
-              <div class="skeleton-loader sm"></div>
-              <div class="skeleton-loader sm"></div>
-              <div class="skeleton-loader sm"></div>
+        <div class="fuel-analysis-row">
+          <div class="panel fuel-analysis-panel">
+            <div class="chart-toolbar fleet-cost-toolbar">
+              <h2 class="fleet-cost-title">Fuel Analysis</h2>
+              <div class="fleet-cost-total" id="fleetFuelTotal"></div>
+              <div class="fleet-cost-filters">
+                <select id="fleetFuelYear"></select>
+                <select id="fleetFuelMonth"></select>
+                <select id="fleetFuelType"><option value="All">All (Diesel + Petrol)</option><option value="Diesel">Diesel</option><option value="Petrol">Petrol</option></select>
+              </div>
             </div>
+            <div class="panel-body" id="fleetFuelComboChart"><div class="skeleton-loader" style="min-height:220px;"></div></div>
           </div>
-          <div class="panel">
-            <div class="panel-head"><h2>Insurance Expiring (within 30 days)</h2></div>
-            <div class="panel-body table-scroll" id="insuranceExpiringList">
-              <div class="skeleton-loader sm"></div>
-              <div class="skeleton-loader sm"></div>
-              <div class="skeleton-loader sm"></div>
-            </div>
-          </div>
+          <div class="panel fuel-rank-panel" id="fuelRankBoard"><div class="skeleton-loader" style="min-height:300px;"></div></div>
+        </div>
+        <div class="exp-board" id="expBoard">
+          <div class="panel exp-col"><div class="exp-col-head">🪪 License</div>
+            <div class="exp-col-cards" id="expCards-License"><div class="skeleton-loader sm"></div><div class="skeleton-loader sm"></div><div class="skeleton-loader sm"></div></div></div>
+          <div class="panel exp-col"><div class="exp-col-head">🛡️ Insurance</div>
+            <div class="exp-col-cards" id="expCards-Insurance"><div class="skeleton-loader sm"></div><div class="skeleton-loader sm"></div><div class="skeleton-loader sm"></div></div></div>
         </div>
       </div>
 
       <!-- 2. VEHICLE OVERVIEW SECTION (Default: Hidden) -->
+      <!-- 3. TRP / ATM DEPARTMENT DASHBOARDS (content to be added) -->
+      <div id="dash-trp-section" style="display: none;"><div class="view-head"><h1>TRP Dep Dash</h1><p class="sub">Transport Department dashboard.</p></div><div class="panel" style="padding:40px; text-align:center; color:var(--muted);">🚧 Dashboard content will be added here.</div></div>
+      <div id="dash-atm-section" style="display: none;"><div class="view-head"><h1>ATM Dep Dash</h1><p class="sub">Automobile Department dashboard.</p></div><div class="panel" style="padding:40px; text-align:center; color:var(--muted);">🚧 Dashboard content will be added here.</div></div>
       <div id="dash-vehicle-section" style="display: none;">
         <div class="view-head">
           <h1>Individual Analysis</h1>
@@ -474,58 +495,77 @@
     <section class="view" id="view-Accident"></section>
     <!-- BOOKING VIEW -->
     <section class="view" id="view-bookings">
-      <div class="view-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div class="bk-head">
         <div>
           <h1>Vehicle Booking</h1>
-          <p class="sub">Book vehicles and view schedules in calendar.</p>
+          <p class="sub">Manage and keep track of all vehicle bookings.</p>
         </div>
-        <div style="display: flex; gap: 10px;">
-          <button class="btn btn-primary" onclick="openForm('bookings')">+ New Booking</button>
-          <button class="btn btn-amber" id="downloadReportBtn">📥 Report</button>
-        </div>
+        <button type="button" class="bk-primary" onclick="openForm('bookings')">＋&nbsp; New Booking</button>
       </div>
-  
-  <div class="booking-layout">
-    <!-- Calendar -->
-    <div class="panel booking-calendar-panel">
-      <div class="panel-body" id="bookingCalendar"></div>
-    </div>
-    
-    <!-- Selected Date Details -->
-        <!-- Selected Date Details -->
-        <div class="panel booking-details-panel">
-          <div class="panel-head" style="background:#00245E; color:white; height:auto; padding:10px 15px;">
-            <h2 style="font-size:14px; color:white; margin:0;" id="selectedDateTitle">Select a date</h2>
-          </div>
-          
-          <!-- ⬇️ අලුත් Filter බාර් එක ⬇️ -->
-          <div class="booking-filters" style="flex-wrap: wrap;"> <!-- flex-wrap එකතු කළා -->
-            <div class="booking-filter-row" style="flex: 1 1 100%;">
-              <select id="bookFilterTime" style="flex: 1 1 auto; min-width:0;">
-                <option value="All">All Times</option>
-                <option value="Morning">Morning (6am - 12pm)</option>
-                <option value="Afternoon">Afternoon (12pm - 6pm)</option>
-                <option value="Evening">Evening (After 6pm)</option>
-              </select>
-              <div class="booking-status-btns" id="bookStatusBtns">
-                <button type="button" class="bk-status-btn bk-pending" data-status="Pending">Pending</button>
-                <button type="button" class="bk-status-btn bk-accepted" data-status="Approved">Accepted</button>
-                <button type="button" class="bk-status-btn bk-rejected" data-status="Rejected">Rejected</button>
+
+      <div class="bk-toolbar">
+        <button type="button" class="bk-chip" id="bkFilterToggle">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg> Filter
+        </button>
+        <select class="bk-chip" id="bkViewSelect" title="Calendar view">
+          <option value="timeGridWeek">📅 Weekly</option>
+          <option value="dayGridMonth">📅 Monthly</option>
+          <option value="timeGridDay">📅 Daily</option>
+        </select>
+        <button type="button" class="bk-chip" id="downloadReportBtn">📥 Download Data</button>
+        <input type="search" class="bk-chip bk-search" id="bookFilterVehicle" placeholder="🔍 Search vehicle, driver, booking no…" autocomplete="off">
+      </div>
+
+      <div class="bk-filterbar" id="bkFilterBar" hidden>
+        <select class="bk-chip" id="bookFilterTime">
+          <option value="All">All Times</option>
+          <option value="Morning">Morning (6am - 12pm)</option>
+          <option value="Afternoon">Afternoon (12pm - 6pm)</option>
+          <option value="Evening">Evening (After 6pm)</option>
+        </select>
+        <select class="bk-chip" id="bookFilterDriver"><option value="All">All Drivers</option></select>
+      </div>
+
+      <div class="bk-layout">
+        <div class="bk-side">
+          <div class="bk-box">
+            <div class="bk-box-head">
+              <h2>Booking Calendar</h2>
+              <div class="bk-arrows">
+                <button type="button" class="bk-arrow" data-mini="-1" title="Previous month">‹</button>
+                <button type="button" class="bk-arrow" data-mini="1" title="Next month">›</button>
               </div>
             </div>
-            <input type="text" id="bookFilterVehicle" placeholder="Filter by Vehicle..." style="flex: 1 1 45%;">
-            <select id="bookFilterDriver" style="flex: 1 1 45%;">
-              <option value="All">All Drivers</option>
-            </select>
+            <div class="bk-mini-month" id="bkMiniMonth"></div>
+            <div class="bk-mini" id="bkMini"></div>
           </div>
-          <!-- ⬆️ අලුත් Filter බාර් එක ⬆️ -->
-
-          <div class="panel-body table-scroll" id="bookingDetailsList">
-            <p class="hint">Click a date on the calendar to view bookings.</p>
+          <div class="bk-box">
+            <div class="bk-box-head"><h2>Booking List</h2></div>
+            <p class="bk-list-date" id="selectedDateTitle"></p>
+            <div id="bookingDetailsList"></div>
           </div>
         </div>
-  </div>
-</section>
+
+        <div class="bk-box bk-main">
+          <div class="bk-main-head">
+            <h2 id="bkTitle">&nbsp;</h2>
+            <button type="button" class="bk-chip" data-cal="today">Today</button>
+            <div class="bk-arrows">
+              <button type="button" class="bk-arrow" data-cal="prev" title="Previous">‹</button>
+              <button type="button" class="bk-arrow" data-cal="next" title="Next">›</button>
+            </div>
+            <div class="bk-seg" id="bookStatusBtns">
+              <button type="button" class="bk-status-btn active" data-status="All">All</button>
+              <button type="button" class="bk-status-btn" data-status="Pending">Pending</button>
+              <button type="button" class="bk-status-btn" data-status="Approved">Accepted</button>
+              <button type="button" class="bk-status-btn" data-status="Rejected">Rejected</button>
+            </div>
+          </div>
+          <div id="bookingCalendar"></div>
+          <div class="bk-card" id="bkCard" hidden></div>
+        </div>
+      </div>
+    </section>
 
 <section class="view" id="view-tripInfo"></section>
 <section class="view" id="view-jobrequests"></section>
@@ -584,6 +624,7 @@
     </section>
 
         <!-- SETTINGS -->
+    <section class="view" id="view-costReport"></section>
     <section class="view" id="view-settings"></section>
 
     <!-- TRACKING -->
@@ -715,7 +756,22 @@
         </div>
         <button type="button" class="mat-add" id="matAddBtn">+ Add row</button>
       </div>
-      
+
+      <!-- Service jobs only: saved on the Service record -->
+      <div id="completeNextDue" style="display:none; margin-top:10px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+          <label class="field">
+            <span>Next Due (Date)</span>
+            <input type="date" id="completeNextDueDate">
+          </label>
+          <label class="field">
+            <span>Next Due (Km)</span>
+            <input type="number" id="completeNextDueKM" min="0" step="1" placeholder="e.g. 45000">
+          </label>
+        </div>
+        <p class="hint" style="margin-top:4px;">When is the next service due? Saved on the vehicle's Service record.</p>
+      </div>
+
       <label class="field" style="margin-top: 10px;">
         <span>Final Remarks (Work Done)</span>
         <input type="text" id="completeJobRemarks" placeholder="What was fixed?">
@@ -745,6 +801,12 @@
         <span>Assigned Mechanic Name</span>
         <select id="startJobMechanic" required><option value="">Select a mechanic…</option></select>
       </label>
+
+      <label class="field" style="margin-top: 10px;">
+        <span>Vehicle Return Date</span>
+        <input type="date" id="startJobReturnDate" required>
+      </label>
+      <p class="hint" style="margin-top:4px;">The date the Automobile Department can give the vehicle back.</p>
 
       <button class="btn btn-primary" id="submitStartJobBtn" style="margin-top: 20px;">▶ Start Job</button>
     </div>
@@ -919,18 +981,22 @@
 
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
-<script src="js/core/state.js"></script>
-<script src="js/core/auth-nav.js"></script>
+<script src="js/core/state.js?v=20261228b"></script>
+<script src="js/core/auth-nav.js?v=20261229"></script>
 <script src="js/core/format-crud.js"></script>
-<script src="js/core/modal-form.js"></script>
+<script src="js/core/modal-form.js?v=20261228b"></script>
 <script src="js/dashboard/kpi-status.js"></script>
 <script src="js/dashboard/dashboard.js"></script>
-<script src="js/dashboard/kpi-detail.js"></script>
-<script src="js/dashboard/kpi-charts.js"></script>
-<script src="js/dashboard/fleet-charts.js"></script>
-<script src="js/vehicles/vehicle-lookup.js"></script>
+<script src="js/dashboard/kpi-detail.js?v=20261229d"></script>
+<script src="js/dashboard/kpi-charts.js?v=20261229"></script>
+<script src="js/dashboard/fuel-consumption.js"></script>
+<script src="js/dashboard/cost-analysis.js"></script>
+<script src="js/dashboard/fleet-charts.js?v=20261222"></script>
+<script src="js/vehicles/vehicle-lookup.js?v=20261222"></script>
 <script src="js/core/chart-helpers.js"></script>
 <script src="js/dashboard/expiring-panels.js"></script>
 <script src="js/vehicles/vehicle-images.js"></script>
@@ -939,15 +1005,20 @@
 <script src="js/core/chart-zoom.js"></script>
 <script src="js/fuel/fuel-lubricant-overview.js"></script>
 <script src="js/iou/iou-recorder.js"></script>
-<script src="js/settings/user-settings.js"></script>
-<script src="js/dashboard/kpi-builder.js"></script>
-<script src="js/dashboard/kpi-dept.js"></script>
+<script src="js/settings/user-settings.js?v=20261229b"></script>
+<script src="js/dashboard/kpi-builder.js?v=20261229"></script>
+<script src="js/dashboard/kpi-dept.js?v=20261228c"></script>
+<script src="js/dashboard/kpi-formula.js?v=20261228c"></script>
+<script src="js/dashboard/kpi-page.js?v=20261225a"></script>
+<script src="js/dashboard/kpi-month-status.js?v=20261229"></script>
 <script src="js/vehicles/vehicle-report.js"></script>
-<script src="js/core/live-sync.js"></script>
+<script src="js/reports/cost-report.js?v=20261229b"></script>
+<script src="js/reports/cost-report-pdf.js?v=20261229"></script>
+<script src="js/core/live-sync.js?v=20261224b"></script>
 <script src="js/core/init.js"></script>
-<script src="js/booking/booking-calendar.js"></script>
+<script src="js/booking/booking-calendar.js?v=20261224"></script>
 <script src="js/booking/booking-report.js"></script>
-<script src="js/jobs/workshop-jobs.js"></script>
+<script src="js/jobs/workshop-jobs.js?v=20261228b"></script>
 <script src="js/attendance/attendance.js"></script>
 </body>
 </html>

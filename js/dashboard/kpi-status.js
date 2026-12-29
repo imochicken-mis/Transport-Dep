@@ -16,7 +16,7 @@ function kpiMonthValues_(year, month) {
   const bookings = (cache.Bookings || []).filter(b => isMatch(b["From Date"]));
   const trips = (cache.TripInfo || []).filter(t => isMatch(t.Date));
 
-  const kpi1 = bookings.length > 0 ? (trips.length / bookings.length) * 100 : 0;
+  const kpi1 = bookings.length > 0 ? (trips.filter(kpiNotEmergency_).length / bookings.length) * 100 : 0;
 
   const drivers = new Set(trips.map(t => t["Driver Name"]).filter(Boolean)).size;
   const kpi2 = drivers > 0 ? trips.length / drivers : 0;

@@ -109,8 +109,8 @@ const titleHtml = isSubModule ? "" : `
       ${cardsHtml}
       <div class="toolbar">
         ${TABLE_DATE_FIELDS_[key]
-          ? `<div class="tb-left"><input type="search" placeholder="Search ${mod.title.toLowerCase()}…" id="search-${key}">${tableDateBarHtml_(key)}</div>`
-          : `<input type="search" placeholder="Search ${mod.title.toLowerCase()}…" id="search-${key}">`}
+          ? `<div class="tb-left"><input type="search" placeholder="Search ID or Vehicle No…" id="search-${key}" list="sl-${key}" autocomplete="off">${tableDateBarHtml_(key)}</div>`
+          : `<input type="search" placeholder="Search ID or Vehicle No…" id="search-${key}" list="sl-${key}" autocomplete="off">`}
         <div style="display:flex; gap:10px; align-items:center;">
           ${showReportBtn ? `<button class="btn btn-amber" onclick="openGenericReportModal('${key}', '${mod.title}')">📥 Report</button>` : ''}
           ${["jobrequests", "serviceRecords", "repairParts"].includes(key) ? "" : `<button class="btn btn-amber" id="addBtn-${key}">+ Add ${mod.singular || mod.title.slice(0, -1)}</button>`}
@@ -293,9 +293,7 @@ function paintRows(key, filterText) {
     });
   }
 
-  rows = rows.filter((r) =>
-    JSON.stringify(r).toLowerCase().includes(filterText.toLowerCase())
-  );
+  rows = searchByIdOrVehicle_(key, rows, filterText);
 
   if (key === 'License' && currentLicenseDateFilter_) {
     const today = new Date();
@@ -349,7 +347,7 @@ function paintRows(key, filterText) {
   tbody.innerHTML = rows
     .map(
       (r) => `<tr data-id="${r[mod.idField]}">
-        ${mod.fields.filter((f) => !f.hidden).map((f) => `<td>${statusCell(f, r[f.key], r)}</td>`).join("")}
+        ${mod.fields.filter((f) => !f.hidden).map((f) => `<td>${f.key === "ID" ? displayId_(key, r[f.key]) : statusCell(f, r[f.key], r)}</td>`).join("")}
         <td class="row-actions">
           ${canEdit ? `<button title="Edit" onclick='openForm("${key}", ${JSON.stringify(r).replace(/'/g, "&apos;")})'>✎</button>` : ""}
           ${canDelete ? `<button title="Delete" onclick='removeRow("${key}", "${r[mod.idField]}")'>🗑</button>` : ""}
@@ -400,7 +398,7 @@ function renderSingleRow(key, row) {
   const canDelete = !noDeleteTabs.includes(key.toLowerCase());
 
   return `<tr data-id="${row[mod.idField]}">
-    ${mod.fields.filter((f) => !f.hidden).map((f) => `<td>${statusCell(f, row[f.key], row)}</td>`).join("")}
+    ${mod.fields.filter((f) => !f.hidden).map((f) => `<td>${f.key === "ID" ? displayId_(key, row[f.key]) : statusCell(f, row[f.key], row)}</td>`).join("")}
     <td class="row-actions">
       ${canEdit ? `<button title="Edit" onclick='openForm("${key}", ${JSON.stringify(row).replace(/'/g, "&apos;")})'>✎</button>` : ""}
       ${canDelete ? `<button title="Delete" onclick='removeRow("${key}", "${row[mod.idField]}")'>🗑</button>` : ""}
@@ -476,3 +474,37 @@ function statusCell(field, value, row) {
 }
 
 
+
+// ---------- entry ID shown with the tab's prefix: 8 → "FUEL-8" ----------
+// Display only: the Google Sheet keeps the plain number, so edit / delete keep working.
+// IDs that already contain letters ("TST-F8") are shown as they are. Change the prefixes here.
+const ID_PREFIX_ = { vehicles: "VEH", drivers: "DRV", mechanics: "MEC", fuel: "FUEL", Lubricant: "LUB", Tyre: "TYR", Battery: "BAT",
+  serviceRecords: "SRV", repairParts: "REP", License: "LIC", Insurance: "INS", Accident: "ACC", tripInfo: "TRIP", bookings: "BKG", iou: "IOU" };
+function displayId_(key, id) {
+  const s = String(id ?? "").trim();
+  if (!/^\d+$/.test(s)) return s;
+  if (key === "jobrequests" || key === "jobcards") return `AMJ-${s.padStart(6, "0")}`;   // same job number as the job cards
+  return `${ID_PREFIX_[key] || String(key).slice(0, 3).toUpperCase()}-${s}`;
+}
+
+// ---------- table search: only the entry ID or the vehicle number, with suggestions ----------
+const vehicleNosOf_ = (r) => [r["Vehicle No"], r.VehicleID, r["Vehicle Number"], r.AssignedVehicle].map((v) => String(v || "").trim()).filter(Boolean);
+const looseKey_ = (s) => String(s).toLowerCase().replace(/[\s-]/g, "");          // "cab1234" finds "CAB-1234"
+
+function searchByIdOrVehicle_(key, rows, text) {
+  fillSearchSuggestions_(key);
+  const q = looseKey_(text || ""); if (!q) return rows;
+  const idOf = (r) => looseKey_(displayId_(key, r.ID));
+  const exact = rows.filter((r) => idOf(r) === q);                                // picking "FUEL-1" must not also list FUEL-10, 11 …
+  if (exact.length) return exact;
+  return rows.filter((r) => idOf(r).includes(q) || vehicleNosOf_(r).some((v) => looseKey_(v).includes(q)));
+}
+
+function fillSearchSuggestions_(key) {
+  let list = document.getElementById("sl-" + key);
+  if (!list) { list = document.createElement("datalist"); list.id = "sl-" + key; document.body.appendChild(list); }
+  const all = cache[MODULES[key].sheet] || [];
+  const values = [...new Set([...all.flatMap(vehicleNosOf_), ...all.map((r) => displayId_(key, r.ID)).filter(Boolean)])];
+  const html = values.map((v) => `<option value="${String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></option>`).join("");
+  if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
+}

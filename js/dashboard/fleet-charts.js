@@ -1,83 +1,117 @@
 // ===================================================================
-// 10. FLEET CHARTS (Fuel Combo + Cost)
+// 10. FLEET FUEL ANALYSIS (Overall Analysis) — combo chart: Qty columns + Cost line
+//   Filters: Year · Month (All Months) · Fuel type (All / Diesel / Petrol).  "All" = Diesel + Petrol columns, total cost line.
+//   Values show only while hovering a month/day: the column value(s) and the cost on the line.
 // ===================================================================
 async function loadFleetFuelChart_() {
+  const box = document.getElementById("fleetFuelComboChart"); if (!box) return;
   try {
     const fuel = cache.FuelLogs || [];
     const years = getAvailableYears_(fuel, []);
-    const yearSelect = document.getElementById("fleetFuelYear");
-    const defaultYear = years[0];
-    yearSelect.innerHTML = years.map((y) => `<option value="${y}" ${y === defaultYear ? "selected" : ""}>${y}</option>`).join("");
-    const typeSelect = document.getElementById("fleetFuelType");
-    const monthSelect = document.getElementById("fleetFuelMonth");
-    
+    const yearSelect = document.getElementById("fleetFuelYear"), typeSelect = document.getElementById("fleetFuelType"), monthSelect = document.getElementById("fleetFuelMonth");
+    const keepYear = yearSelect.value;
+    yearSelect.innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join("");
+    if (years.map(String).includes(keepYear)) yearSelect.value = keepYear;
     if (!monthSelect.dataset.populated) {
       const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       monthSelect.innerHTML = `<option value="All" selected>All Months</option>` + monthNames.map((m, i) => `<option value="${i}">${m}</option>`).join("");
       monthSelect.dataset.populated = "true";
     }
-    const rerender = () => renderFleetFuelCombo_(Number(yearSelect.value), typeSelect.value, monthSelect.value);
-    yearSelect?.addEventListener("change", rerender); typeSelect?.addEventListener("change", rerender); monthSelect?.addEventListener("change", rerender);
-    renderFleetFuelCombo_(defaultYear, "All", "All");
-  } catch (err) {
-    document.getElementById("fleetFuelComboChart").innerHTML = `<p class="hint">Couldn't load fuel chart (${err.message})</p>`;
-  }
+    if (!yearSelect.dataset.bound) {
+      yearSelect.dataset.bound = "1";
+      [yearSelect, typeSelect, monthSelect].forEach((s) => s.addEventListener("change", renderFleetFuelCombo_));
+    }
+    renderFleetFuelCombo_();
+  } catch (err) { box.innerHTML = `<p class="hint">Couldn't load fuel chart (${err.message})</p>`; }
 }
 
-function renderFleetFuelCombo_(year, fuelType, monthVal) {
-  const fuel = cache.FuelLogs || [];
-  const isAllMonths = (!monthVal || monthVal === "All");
-  const monthIdx = isAllMonths ? -1 : Number(monthVal);
+function fuelNiceMax_(max) {                       // 5 equal intervals with a "nice" step
+  if (!(max > 0)) return 5;
+  const raw = max / 5, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || 10 * mag;
+  return step * 5;
+}
+const fuelShort_ = (v) => v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "K" : String(Math.round(v * 10) / 10);
 
-  let dataLength = 12;
-  let labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  if (!isAllMonths) {
-    dataLength = new Date(year, monthIdx + 1, 0).getDate();
-    labels = Array.from({ length: dataLength }, (_, i) => String(i + 1));
-  }
-
-  const costTotals = new Array(dataLength).fill(0);
-  const dieselQty = new Array(dataLength).fill(0);
-  const petrolQty = new Array(dataLength).fill(0);
-
-  fuel.forEach((r) => {
-    if (!r.Date) return;
-    const dt = new Date(r.Date);
-    if (dt.getFullYear() !== year) return;
-    let idx = -1;
-    if (isAllMonths) idx = dt.getMonth();
-    else { if (dt.getMonth() !== monthIdx) return; idx = dt.getDate() - 1; }
-    costTotals[idx] += Number(r.Cost) || 0;
-    if (r.Fueltype === "Diesel") dieselQty[idx] += Number(r.Liters) || 0;
-    else if (r.Fueltype === "Petrol") petrolQty[idx] += Number(r.Liters) || 0;
+function renderFleetFuelCombo_() {
+  const container = document.getElementById("fleetFuelComboChart"); if (!container) return;
+  const year = Number(document.getElementById("fleetFuelYear").value);
+  const type = document.getElementById("fleetFuelType").value;          // All | Diesel | Petrol
+  const monthVal = document.getElementById("fleetFuelMonth").value;
+  const isAll = monthVal === "All", mi = Number(monthVal);
+  const n = isAll ? 12 : new Date(year, mi + 1, 0).getDate();
+  const labels = isAll ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] : Array.from({ length: n }, (_, i) => String(i + 1));
+  const diesel = new Array(n).fill(0), petrol = new Array(n).fill(0), cost = new Array(n).fill(0);
+  (cache.FuelLogs || []).forEach((r) => {
+    if (!r.Date) return; const dt = new Date(r.Date);
+    if (isNaN(dt) || dt.getFullYear() !== year || (!isAll && dt.getMonth() !== mi)) return;
+    const ft = String(r.Fueltype || "").trim(); if (type !== "All" && ft !== type) return;
+    const i = isAll ? dt.getMonth() : dt.getDate() - 1, q = Number(r.Liters) || 0;
+    if (ft === "Diesel") diesel[i] += q; else if (ft === "Petrol") petrol[i] += q;
+    cost[i] += Number(r.Cost) || 0;
   });
 
-  const container = document.getElementById("fleetFuelComboChart");
-  if (fuelType === "All") {
-    container.innerHTML = comboChartSvg_(dieselQty, costTotals, labels, "fleetFuelComboSvg", petrolQty, 180);
-    attachComboHover_("fleetFuelComboSvg", dieselQty, costTotals, petrolQty, 180);
+  // total cost (LKR) on the title row
+  const total = cost.reduce((a, b) => a + b, 0), mNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const totEl = document.getElementById("fleetFuelTotal");
+  if (totEl) totEl.innerHTML = `<span class="fleet-cost-total-label">${isAll ? "Total " + year : "Total " + mNames[mi] + " " + year}</span> <b>LKR ${Math.round(total).toLocaleString("en-US")}</b>`;
 
-    document.querySelectorAll('.interactive-legend .legend-item').forEach(item => {
-      item.addEventListener('click', (e) => {
-        const cat = e.currentTarget.dataset.cat;
-        fuelComboVisibility_[cat] = !fuelComboVisibility_[cat];
-        if (!fuelComboVisibility_.diesel && !fuelComboVisibility_.petrol && !fuelComboVisibility_.cost) fuelComboVisibility_[cat] = true;
-        renderFleetFuelCombo_(year, fuelType, monthVal);
-      });
-    });
-  } else {
-    const qtyTotals = (fuelType === "Diesel") ? dieselQty : petrolQty;
-    container.innerHTML = comboChartSvg_(qtyTotals, costTotals, labels, "fleetFuelComboSvg", undefined, 180);
-    attachComboHover_("fleetFuelComboSvg", qtyTotals, costTotals, undefined, 180);
+  const series = type === "All" ? [{ name: "Diesel", vals: diesel, cls: "fuel-bar-d" }, { name: "Petrol", vals: petrol, cls: "fuel-bar-p" }]
+    : [{ name: type, vals: type === "Diesel" ? diesel : petrol, cls: type === "Diesel" ? "fuel-bar-d" : "fuel-bar-p" }];
+  const W = 700, H = 280, pl = 52, pr = 58, pt = 28, pb = 34, plotW = W - pl - pr, plotH = H - pt - pb, step = plotW / n;
+  const qMax = fuelNiceMax_(Math.max(...series.flatMap((s) => s.vals), 0)), cMax = fuelNiceMax_(Math.max(...cost, 0));
+  const yQ = (v) => pt + plotH * (1 - v / qMax), yC = (v) => pt + plotH * (1 - v / cMax), xC = (i) => pl + step * i + step / 2;
+  const bw = Math.min(step * (series.length === 2 ? 0.36 : 0.55), 26), gap = series.length === 2 ? 2 : 0;
+
+  let grid = "";
+  for (let t = 0; t <= 5; t++) {
+    const y = pt + plotH * (1 - t / 5);
+    grid += `<line class="fuel-grid" x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}"/><text class="fuel-tick" x="${pl - 6}" y="${y + 3}" text-anchor="end">${fuelShort_(qMax * t / 5)}</text><text class="fuel-tick" x="${W - pr + 6}" y="${y + 3}" text-anchor="start">${fuelShort_(cMax * t / 5)}</text>`;
   }
+  const bars = series.map((s, si) => s.vals.map((v, i) => {
+    const x = xC(i) - (series.length === 2 ? (si === 0 ? bw + gap / 2 : -gap / 2) : bw / 2), y = yQ(v);
+    return v > 0 ? `<rect class="fuel-bar ${s.cls}" x="${x}" y="${y}" width="${bw}" height="${pt + plotH - y}" rx="2"/>` : "";
+  }).join("")).join("");
+  const pts = cost.map((v, i) => ({ x: xC(i), y: yC(v) }));
+  const line = typeof smoothLinePath_ === "function" ? smoothLinePath_(pts) : "M " + pts.map((p) => p.x + " " + p.y).join(" L ");
+  const xl = labels.map((l, i) => (n > 16 && i % 5 !== 0 && i !== n - 1) ? "" : `<text class="fuel-tick" x="${xC(i)}" y="${H - pb + 16}" text-anchor="middle">${l}</text>`).join("");
+  const hits = labels.map((_, i) => `<rect class="fuel-hit" data-i="${i}" x="${pl + step * i}" y="${pt}" width="${step}" height="${plotH}"/>`).join("");
+
+  container.innerHTML = `<svg class="fuel-combo-svg" id="fleetFuelSvg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      ${grid}<line class="fuel-axis" x1="${pl}" y1="${pt + plotH}" x2="${W - pr}" y2="${pt + plotH}"/>
+      <text class="fuel-axis-title" x="${pl - 6}" y="${pt - 16}" text-anchor="end">Ltr</text><text class="fuel-axis-title" x="${W - pr + 6}" y="${pt - 16}">Rs.</text>
+      ${bars}<path class="fuel-line" d="${line}"/>${xl}<g id="fleetFuelHover"></g>${hits}</svg>
+    <div class="combo-legend" style="justify-content:center;">
+      ${series.map((s) => `<span><span class="swatch ${s.cls}"></span>${s.name} Qty (Ltr)</span>`).join("")}<span><span class="swatch fuel-line-sw"></span>Cost (Rs.)</span></div>`;
+
+  const svg = document.getElementById("fleetFuelSvg"), hov = document.getElementById("fleetFuelHover");
+  const tag = (x, y, text, cls) => `<g><rect class="fuel-tip-bg ${cls}" id="t${Math.round(x)}_${Math.round(y)}" x="${x - text.length * 3.2 - 5}" y="${y - 10}" width="${text.length * 6.4 + 10}" height="15" rx="3"/><text class="fuel-tip-txt" x="${x}" y="${y + 1}" text-anchor="middle">${text}</text></g>`;
+  const show = (i) => {
+    const cx = xC(i); let h = `<rect class="fuel-band" x="${pl + step * i}" y="${pt}" width="${step}" height="${plotH}"/>`;
+    const dotY = yC(cost[i]); let barTop = Infinity;
+    series.forEach((s, si) => {
+      const v = s.vals[i]; if (!(v > 0)) return;
+      const bx = cx - (series.length === 2 ? (si === 0 ? bw + gap / 2 : -gap / 2) : bw / 2) + bw / 2, y = yQ(v); barTop = Math.min(barTop, y);
+      h += tag(Math.min(Math.max(bx, pl + 28), W - pr - 28), y - 8, `${Math.round(v * 10) / 10} L`, s.cls);
+    });
+    h += `<circle class="fuel-dot" cx="${cx}" cy="${dotY}" r="4"/>`;
+    const lowerY = Math.abs(dotY - barTop + 8) < 22 ? dotY + 20 : dotY - 12;       // keep the two labels apart
+    h += tag(Math.min(Math.max(cx, pl + 40), W - pr - 40), lowerY, `Rs. ${Math.round(cost[i]).toLocaleString("en-US")}`, "fuel-tip-cost");
+    hov.innerHTML = h;
+  };
+  svg.addEventListener("mousemove", (e) => { const t = e.target.closest ? e.target : null; const i = t && t.dataset && t.dataset.i; if (i !== undefined && i !== "") show(Number(i)); });
+  svg.addEventListener("mouseleave", () => { hov.innerHTML = ""; });
+  if (typeof renderFuelRank_ === "function") renderFuelRank_(year, monthVal);   // consumption ranking follows the same Year / Month
 }
+
 
 async function loadFleetTotalCostChart_() {
   try {
     const fuel = cache.FuelLogs || []; const lubricant = cache.Lubricant || []; const service = cache.Maintenance || [];
     const repair = cache.Repair || []; const license = cache.License || []; const insurance = cache.Insurance || []; const vehicles = cache.Vehicles || [];
 
-    fleetCostData_ = { fuel, lubricant, service, repair, license, insurance, vehicles };
+    const t = (rows) => (deptShows_("Transport") ? rows : []), a = (rows) => (deptShows_("Automobile") ? rows : []);
+    fleetCostData_ = { fuel: t(fuel), lubricant: a(lubricant), service: a(service), repair: a(repair), license: t(license), insurance: t(insurance), vehicles };
     const years = getAvailableYears_([...fuel, ...lubricant, ...service, ...repair], [...license, ...insurance]);
     
     const yearSelect = document.getElementById("fleetCostChartYear");
@@ -302,6 +336,7 @@ function renderFleetCostCards_(year, monthVal) {
     return { ...c, series, total, count };
   });
   const grand = cards.reduce((s, c) => s + c.total, 0);
+  window.costCardsState_ = { cards, year, isAll, mIdx, period, grand };
   box.innerHTML = cards.map((c) => {
     const pct = grand > 0 ? (c.total / grand) * 100 : 0;
     const max = Math.max(...c.series, 1), w = 120, h = 30;
@@ -317,4 +352,5 @@ function renderFleetCostCards_(year, monthVal) {
         <div class="cost-card-share"><div class="cost-card-bar"><span style="width:${pct.toFixed(1)}%"></span></div><b>${pct.toFixed(1)}%</b></div>
       </div>`;
   }).join("");
+  box.querySelectorAll('.cost-card').forEach((el, i) => { el.style.cursor = 'pointer'; el.title = 'Click for deep analysis'; el.onclick = () => openCostAnalysis_(i); });
 }

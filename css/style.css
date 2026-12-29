@@ -2208,6 +2208,7 @@ thead th{
   min-height:0;
   overflow:hidden;
 }
+#view-kpi.view.active,
 #view-dashboard.view.active,
 #view-tracking.view.active,
 #view-reports.view.active{
@@ -4841,10 +4842,7 @@ th.filter-active .filter-icon:hover { background: rgba(255, 255, 255, 0.2); colo
 .user-card-head .email-input{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; min-width:220px; font-size:13px; }
 
 /* ---- KPI buttons live in the dashboard tab row, right aligned, only on the KPI Analysis tab ---- */
-#view-dashboard .dash-tabs #kpi-header-actions{ margin-left:auto; display:none; flex-direction:row; align-items:center; gap:10px; flex:0 0 auto; }
 #view-dashboard .dash-tabs:has(.dash-tab-btn[data-target="kpi"].active) #kpi-header-actions{ display:flex; }
-#view-dashboard .dash-tabs #kpi-header-actions button{ padding:8px 16px; font-size:13px; font-weight:700; border-radius:999px; border:none; color:#fff; cursor:pointer; white-space:nowrap; }
-body.kpi-detail-open #view-dashboard .dash-tabs #kpi-header-actions{ display:none !important; }
 
 /* KPI number sits to the right of the icon, a little bigger */
 .kpi-top-row{ align-items:center; }
@@ -4854,11 +4852,6 @@ body.kpi-detail-open #view-dashboard .dash-tabs #kpi-header-actions{ display:non
 /* sidebar tab numbers (01., 02. ...) */
 .nav-item .nav-no{ font-size:11px; font-weight:700; opacity:.7; min-width:20px; margin-right:2px; display:inline-block; }
 .sidebar.collapsed .nav-item .nav-no{ display:none; }
-/* inside a single KPI: hide the 3 dashboard tab buttons (back / prev / next stay) */
-body.kpi-detail-open #view-dashboard .dash-tabs .dash-tab-btn{ display:none !important; }
-/* inside a single KPI: Back left, Prev/Next right, one fixed row */
-body.kpi-detail-open #view-dashboard .dash-tabs{ padding:6px 0 10px; }
-body.kpi-detail-open #view-dashboard .dash-tabs #customKpiHeaderBtns{ position:static !important; width:100%; }
 
 /* ---- KPI cards: smaller (room for another card per row), compact legend under donut ---- */
 .kpi-day-legend{ flex-direction:row; justify-content:center; align-items:center; gap:18px; font-size:14px; }
@@ -4982,8 +4975,6 @@ body.kpi-detail-open .kpi-charts-head{ display:none !important; }
 }
 
 /* Individual KPI: Back to Dashboard + prev/next arrows sit in the header card (right side); the old top row is gone */
-body.kpi-detail-open #view-dashboard .dash-tabs { display: none !important; }
-.kpi-new-nav { flex: 0 0 190px; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 10px; margin-left: auto; }
 .kpi-nav-back { padding: 10px 14px; border-radius: 8px; border: none; background: var(--navy, #00245E); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,.1); white-space: nowrap; }
 .kpi-nav-back:hover { filter: brightness(1.15); }
 .kpi-nav-arrows { display: flex; gap: 8px; }
@@ -4991,7 +4982,186 @@ body.kpi-detail-open #view-dashboard .dash-tabs { display: none !important; }
 .kpi-nav-arrow:hover:not(:disabled) { border-color: var(--steel); }
 .kpi-nav-arrow:disabled { background: #f8fafc; color: #cbd5e1; cursor: not-allowed; }
 [data-theme="dark"] .kpi-nav-arrow { background: #1e293b; }
-@media (max-width: 900px) { .kpi-new-nav { flex: 1 1 100%; flex-direction: row; margin-left: 0; } .kpi-nav-back { flex: 1; } .kpi-nav-arrows { flex: 1; } }
 .kpi-new-header .kpi-new-left { flex: 1 1 260px; min-width: 260px; }
 .kpi-new-header .kpi-new-middle { flex: 1 1 250px; min-width: 250px; }
 .kpi-new-header .kpi-new-right { flex: 1.2 1 220px; min-width: 220px; }
+
+/* ===== User access: permission table (Tab No | Main Tab | Sub Tab | Allowed | No Edit | No Delete | Full Access) ===== */
+.perm-table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:14px; }
+.perm-table th{ position:sticky; top:-1px; z-index:2; background:#f1f5f9; color:#0f172a; font-weight:700; text-align:center; padding:10px 8px; border-bottom:2px solid #cbd5e1; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+.perm-table td{ padding:7px 8px; border-bottom:1px solid #eef2f7; vertical-align:middle; }
+.perm-table tr.perm-first td{ border-top:2px solid #cbd5e1; }
+.perm-table .perm-no{ text-align:center; width:64px; font-weight:600; color:#475569; }
+.perm-table .perm-main{ text-align:center; width:210px; font-weight:600; color:#0f172a; background:#fafbfd; }
+.perm-table .perm-sub{ color:#1e293b; }
+.perm-table .perm-cb{ text-align:center; width:110px; }
+.perm-table input[type="checkbox"]{ width:18px; height:18px; cursor:pointer; accent-color:#2563eb; }
+.perm-table input[data-group="noedit"]{ accent-color:#d97706; }
+.perm-table input[data-group="nodelete"]{ accent-color:#dc2626; }
+.perm-table input[data-group="full"]{ accent-color:#16a34a; }
+.perm-table tbody tr:hover td{ background:#f8fbff; }
+[data-theme="dark"] .perm-table th{ background:#1e293b; color:#e2e8f0; border-color:#334155; }
+[data-theme="dark"] .perm-table td{ border-color:#243044; color:#cbd5e1; }
+[data-theme="dark"] .perm-table .perm-main{ background:#111c2e; color:#e2e8f0; }
+[data-theme="dark"] .perm-table tbody tr:hover td{ background:#16233a; }
+
+/* ===== Overall Analysis: License / Insurance expiry board ===== */
+.exp-board{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:14px; margin-top:18px; align-items:stretch; }
+.exp-col{ grid-column:span 1; height:452px; display:flex; flex-direction:column; padding:12px; min-width:0; }
+.exp-detail{ grid-column:span 4; height:452px; display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+.exp-col-head{ text-align:center; font-weight:700; font-size:15px; color:#0f172a; padding:2px 0 10px; }
+.exp-col-cards{ flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; }
+.exp-card{ --ec:#EF4444; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; font-family:inherit;
+  background:color-mix(in srgb, var(--ec) 9%, #fff); border:1px solid color-mix(in srgb, var(--ec) 35%, #fff); border-left:5px solid var(--ec); border-radius:12px; padding:4px 8px; transition:transform .15s, box-shadow .15s; }
+.exp-card:hover{ transform:translateY(-2px); box-shadow:0 6px 16px color-mix(in srgb, var(--ec) 28%, transparent); }
+.exp-card.active{ background:color-mix(in srgb, var(--ec) 20%, #fff); border-color:var(--ec); box-shadow:0 0 0 2px var(--ec); }
+.exp-card-label{ font-size:13px; font-weight:700; color:#334155; }
+.exp-card-count{ font-size:26px; font-weight:800; color:var(--ec); line-height:1; }
+.exp-card-count small{ font-size:11px; font-weight:700; color:#64748b; margin-left:5px; }
+.exp-detail-head{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:3px solid var(--ec, #cbd5e1); }
+.exp-detail-head h3{ margin:0; font-size:16px; color:#0f172a; }
+.exp-detail-pill{ background:var(--ec); color:#fff; font-size:12px; font-weight:700; padding:3px 12px; border-radius:999px; }
+.exp-detail-body{ flex:1; overflow:auto; }
+.exp-table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+.exp-table th{ position:sticky; top:0; background:#f1f5f9; text-align:left; padding:9px 12px; font-size:12px; text-transform:uppercase; letter-spacing:.4px; color:#475569; border-bottom:1px solid #e2e8f0; }
+.exp-table td{ padding:9px 12px; border-bottom:1px solid #eef2f7; color:#1e293b; }
+.exp-table tbody tr{ cursor:pointer; }
+.exp-table tbody tr:hover td{ background:#eef6ff; }
+.exp-nomail{ color:#94a3b8; font-size:12px; }
+.exp-detail-none{ text-align:center; color:#64748b; padding:40px 0 !important; cursor:default; }
+.exp-detail-empty{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#94a3b8; font-size:14px; }
+.exp-detail-empty span{ font-size:34px; }
+[data-theme="dark"] .exp-col-head, [data-theme="dark"] .exp-detail-head h3{ color:#e2e8f0; }
+[data-theme="dark"] .exp-card{ background:color-mix(in srgb, var(--ec) 14%, #0f172a); }
+[data-theme="dark"] .exp-card-label{ color:#e2e8f0; }
+[data-theme="dark"] .exp-table th{ background:#1e293b; color:#cbd5e1; border-color:#334155; }
+[data-theme="dark"] .exp-table td{ color:#cbd5e1; border-color:#243044; }
+[data-theme="dark"] .exp-table tbody tr:hover td{ background:#16233a; }
+@media (max-width:1280px){ .exp-board{ grid-template-columns:1fr 1fr; } .exp-detail{ grid-column:1 / -1; height:auto; min-height:260px; } }
+
+/* ===== Overall Analysis: Fuel Analysis combo chart (3 cost-card widths wide) ===== */
+.fuel-analysis-row{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:14px; margin-top:18px; }
+.fuel-analysis-panel{ grid-column:span 3; min-width:0; }
+@media (max-width:1280px){ .fuel-analysis-panel{ grid-column:1 / -1; } }
+.fuel-combo-svg{ width:100%; height:auto; display:block; overflow:visible; }
+.fuel-grid{ stroke:#e5eaf3; stroke-width:1; }
+.fuel-axis{ stroke:#94a3b8; stroke-width:1; }
+.fuel-tick{ font-size:9.5px; fill:#64748b; font-family:Arial, Helvetica, sans-serif; }
+.fuel-axis-title{ font-size:9.5px; fill:#475569; font-weight:700; }
+.fuel-bar{ opacity:.9; }
+.fuel-bar-d{ fill:rgb(10,10,141); background:rgb(10,10,141); }
+.fuel-bar-p{ fill:rgb(74,186,247); background:rgb(74,186,247); }
+.fuel-line{ fill:none; stroke:#F59E0B; stroke-width:2.4; }
+.fuel-line-sw{ background:#F59E0B; height:4px !important; border-radius:2px; align-self:center; }
+.fuel-hit{ fill:transparent; cursor:crosshair; }
+.fuel-band{ fill:rgba(37,99,235,.07); pointer-events:none; }
+.fuel-dot{ fill:#fff; stroke:#F59E0B; stroke-width:2.4; pointer-events:none; }
+.fuel-tip-bg{ pointer-events:none; }
+.fuel-tip-bg.fuel-bar-d{ fill:rgb(10,10,141); } .fuel-tip-bg.fuel-bar-p{ fill:rgb(24,140,210); } .fuel-tip-bg.fuel-tip-cost{ fill:#B45309; }
+.fuel-tip-txt{ font-size:10px; font-weight:700; fill:#fff; pointer-events:none; font-family:Arial, Helvetica, sans-serif; }
+[data-theme="dark"] .fuel-grid{ stroke:#243044; } [data-theme="dark"] .fuel-tick{ fill:#94a3b8; }
+
+/* ===== Fuel consumption ranking (next to Fuel Analysis) + vehicle history drawer ===== */
+.fuel-analysis-row{ align-items:stretch; }
+.fuel-analysis-panel{ display:flex; flex-direction:column; }
+.fuel-analysis-panel #fleetFuelComboChart{ flex:1; display:flex; flex-direction:column; justify-content:center; }
+.fuel-rank-panel{ grid-column:span 3; min-width:0; padding:12px; display:flex; flex-direction:column; }
+@media (max-width:1280px){ .fuel-rank-panel{ grid-column:1 / -1; } }
+.fc-grid{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; flex:1; }
+.fc-title{ text-align:center; font-weight:800; font-size:13px; color:#0f172a; border:2px solid #0f172a; border-radius:8px; padding:6px 4px; }
+.fc-sub{ text-align:center; font-size:10.5px; font-weight:800; text-decoration:underline; padding:3px 0; color:#0f172a; }
+.fc-sub.best{ color:#15803d; } .fc-sub.bad{ color:#b91c1c; }
+.fc-card{ display:flex; flex-direction:column; justify-content:center; gap:1px; min-height:30px; padding:2px 7px; border:none; border-radius:7px; text-align:left; cursor:pointer; font-family:Arial, Helvetica, sans-serif; transition:transform .12s, box-shadow .12s; min-width:0; }
+.fc-card:hover{ transform:translateY(-1px); box-shadow:0 4px 10px rgba(15,23,42,.25); }
+.fc-l1{ display:flex; justify-content:space-between; gap:4px; font-size:11.5px; line-height:1.15; } .fc-l1 b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fc-l1 i{ font-style:normal; font-size:10px; opacity:.9; }
+.fc-l2{ font-size:9.5px; line-height:1.1; opacity:.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fc-empty{ background:#f1f5f9; cursor:default; border:1px dashed #cbd5e1; } .fc-empty:hover{ transform:none; box-shadow:none; }
+.fc-note{ font-size:10.5px; color:#94a3b8; margin-top:6px; text-align:center; }
+[data-theme="dark"] .fc-title, [data-theme="dark"] .fc-sub{ color:#e2e8f0; border-color:#64748b; } [data-theme="dark"] .fc-empty{ background:#1e293b; border-color:#334155; }
+
+#vhDrawerHost, #expDrawerHost, #costDrawerHost{ position:fixed; inset:0; z-index:3500; pointer-events:none; }
+#vhDrawerHost.open, #expDrawerHost.open, #costDrawerHost.open{ pointer-events:auto; }
+.vh-backdrop{ position:absolute; inset:0; background:rgba(15,23,42,.45); opacity:0; transition:opacity .25s; }
+#vhDrawerHost.open .vh-backdrop, #expDrawerHost.open .vh-backdrop, #costDrawerHost.open .vh-backdrop{ opacity:1; }
+.vh-drawer{ position:absolute; right:0; top:0; bottom:0; width:max(50vw, min(560px, 100vw)); background:#fff; box-shadow:-6px 0 30px rgba(0,0,0,.25); transform:translateX(100%); transition:transform .25s ease; display:flex; flex-direction:column; }
+#vhDrawerHost.open .vh-drawer, #expDrawerHost.open .vh-drawer, #costDrawerHost.open .vh-drawer{ transform:none; }
+.vh-head{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:#00245E; color:#fff; }
+.vh-head h3{ margin:0; font-size:19px; } .vh-head p{ margin:2px 0 0; font-size:12.5px; opacity:.85; }
+.vh-head .modal-close{ color:#fff; }
+.vh-status{ background:rgba(255,255,255,.18); padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+.vh-body{ flex:1; overflow:auto; padding:14px 18px 22px; }
+.vh-info{ display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; margin-bottom:14px; }
+.vh-info div{ display:flex; flex-direction:column; border-bottom:1px solid #eef2f7; padding-bottom:4px; } .vh-info span{ font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:#64748b; } .vh-info b{ font-size:13.5px; color:#0f172a; }
+.vh-sec{ margin-top:14px; } .vh-sec h4{ margin:0 0 6px; font-size:14px; color:#0f172a; } .vh-sec h4 small{ color:#94a3b8; font-weight:600; }
+.vh-advice{ margin:0; padding-left:18px; font-size:13px; color:#1e293b; } .vh-advice li{ margin:3px 0; }
+.vh-chips{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.vh-chip{ background:#f1f5f9; border-radius:10px; padding:8px 12px; display:flex; flex-direction:column; } .vh-chip span{ font-size:11px; color:#64748b; } .vh-chip b{ font-size:16px; color:#0f172a; } .vh-chip small{ font-size:10.5px; color:#64748b; }
+.vh-total{ background:#dbeafe; }
+.vh-table{ width:100%; border-collapse:collapse; font-size:12.5px; } .vh-table th{ text-align:left; background:#f1f5f9; padding:6px 8px; font-size:11px; text-transform:uppercase; color:#475569; } .vh-table td{ padding:6px 8px; border-bottom:1px solid #eef2f7; }
+.vh-none{ color:#94a3b8; font-size:12.5px; margin:2px 0; }
+[data-theme="dark"] .vh-drawer{ background:#0f172a; color:#e2e8f0; } [data-theme="dark"] .vh-info b, [data-theme="dark"] .vh-sec h4, [data-theme="dark"] .vh-chip b{ color:#e2e8f0; } [data-theme="dark"] .vh-chip, [data-theme="dark"] .vh-table th{ background:#1e293b; } [data-theme="dark"] .vh-advice{ color:#cbd5e1; }
+
+/* Individual KPI dashboard: heading card separate from the chart / table panel */
+#kpiDetailContent{ background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important; min-height:0 !important; }
+#kpiDetailContent > .kpi-new-header{ margin-bottom:16px; }
+#kpiDetailContent > .kpi-detail-body{ padding:20px; min-height:400px; }
+
+/* Individual KPI dashboard: no empty gap above the heading card, and the heading card stays fixed while the page scrolls */
+#kpi-detail-view > div:first-child{ display:none !important; }
+#kpiDetailContent{ overflow:visible !important; }
+#kpiDetailContent > .kpi-new-header{ position:sticky; top:0; z-index:20; box-shadow:0 6px 14px rgba(15,23,42,.08); }
+
+
+/* Cost-card deep analysis drawer (cards 04–06 open from the left) */
+.vh-drawer.from-left{ right:auto; left:0; transform:translateX(-100%); box-shadow:6px 0 30px rgba(0,0,0,.25); }
+#costDrawerHost.open .vh-drawer.from-left{ transform:none; }
+.cost-card{ cursor:pointer; }
+.ca-row{ margin:8px 0 10px; } .ca-top{ display:flex; justify-content:space-between; gap:10px; font-size:13px; } .ca-name{ font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ca-amt{ white-space:nowrap; color:#1e293b; } .ca-amt i{ font-style:normal; color:#64748b; font-size:11.5px; margin-left:4px; }
+.ca-bar{ height:7px; background:#eef2f7; border-radius:999px; overflow:hidden; margin:4px 0 2px; } .ca-bar span{ display:block; height:100%; border-radius:999px; }
+.ca-meta{ font-size:11px; color:#94a3b8; }
+[data-theme="dark"] .ca-name{ color:#e2e8f0; } [data-theme="dark"] .ca-amt{ color:#cbd5e1; } [data-theme="dark"] .ca-bar{ background:#1e293b; }
+
+/* Vehicle history drawer (Diesel / Petrol consumption ranking): opens from the LEFT, half the screen wide */
+#vhDrawerHost .vh-drawer{ right:auto; left:0; transform:translateX(-100%); box-shadow:6px 0 30px rgba(0,0,0,.25); }
+#vhDrawerHost.open .vh-drawer{ transform:none; }
+
+/* Individual KPI dashboard: smaller trend chart on the left, Achieved / Not Achieved day cards on the right (same height) */
+.kpi-trend-row{ display:grid; grid-template-columns:minmax(0,1fr) minmax(210px,22%); gap:14px; align-items:stretch; }
+.kpi-trend-main{ min-width:0; border:1px solid var(--line); border-radius:14px; padding:14px 16px 8px; }
+.kpi-trend-main .kpi-chart-header{ margin-bottom:8px; }
+.kpi-trend-main .line-chart-svg{ display:block; }
+.kpi-trend-side{ display:grid; grid-template-rows:1fr 1fr; gap:14px; min-width:0; }
+.kpi-day-card{ --tone:#059669; display:flex; flex-direction:column; justify-content:center; gap:8px; padding:14px 18px; border-radius:14px;
+  border:1px solid color-mix(in srgb, var(--tone) 35%, transparent); border-left:5px solid var(--tone);
+  background:linear-gradient(135deg, color-mix(in srgb, var(--tone) 14%, transparent), color-mix(in srgb, var(--tone) 4%, transparent)); }
+.kpi-day-card.bad{ --tone:#dc2626; }
+.kpi-day-top{ display:flex; align-items:center; gap:9px; }
+.kpi-day-icon{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--tone); color:#fff; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.kpi-day-label{ font-size:12px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
+.kpi-day-num{ font-size:40px; font-weight:800; line-height:1; color:var(--tone); }
+.kpi-day-num small{ font-size:14px; font-weight:600; margin-left:6px; color:var(--muted); }
+.kpi-day-bar{ height:6px; border-radius:99px; background:color-mix(in srgb, var(--tone) 18%, transparent); overflow:hidden; }
+.kpi-day-bar i{ display:block; height:100%; border-radius:99px; background:var(--tone); }
+.kpi-day-sub{ font-size:12px; color:var(--muted); font-weight:600; }
+[data-theme="dark"] .kpi-day-card{ --tone:#34d399; }
+[data-theme="dark"] .kpi-day-card.bad{ --tone:#f87171; }
+[data-theme="dark"] .kpi-day-icon{ color:#0f172a; }
+@media (max-width:900px){
+  .kpi-trend-row{ grid-template-columns:1fr; }
+  .kpi-trend-side{ grid-template-rows:none; grid-template-columns:1fr 1fr; }
+}
+
+/* Individual KPI trend chart: the plot is split at the standard line — green on the side that meets it, red on the other */
+.kpi-zone.good{ fill:#22c55e; fill-opacity:.24; }
+.kpi-zone.bad{ fill:#ef4444; fill-opacity:.18; }
+.kpi-vgrid{ stroke:rgba(15,23,42,.08); stroke-width:1; }
+.kpi-std-line{ stroke:#475569; stroke-width:2; stroke-dasharray:6,4; }
+.kpi-trend-line{ fill:none; stroke:#2b4a7e; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+.kpi-trend-dot{ fill:#2b4a7e; }
+.kpi-trend-main .legend-dot.kpi-legend-actual{ background:#2b4a7e; }
+[data-theme="dark"] .kpi-vgrid{ stroke:rgba(255,255,255,.07); }
+[data-theme="dark"] .kpi-std-line{ stroke:#cbd5e1; }
+[data-theme="dark"] .kpi-trend-line{ stroke:#93c5fd; }
+[data-theme="dark"] .kpi-trend-dot{ fill:#93c5fd; }
+[data-theme="dark"] .kpi-trend-main .legend-dot.kpi-legend-actual{ background:#93c5fd; }

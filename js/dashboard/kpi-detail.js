@@ -36,10 +36,6 @@ function openKpiDetail_(kpiId, titleText, keepPeriod) {
   // දත්ත render කරනවා
   renderKpiDetailData_();
   
-  // ✅ UI එක වෙනස් කරන function එක call කරනවා (පොඩි delay එකක් එක්ක)
-  setTimeout(() => {
-    formatKpiTabRow_();
-  }, 50);
 }
 
 function closeKpiDetail() {
@@ -74,94 +70,6 @@ function closeKpiDetail() {
         btn.style.display = 'flex';
     }
   });
-}
-
-// ==========================================
-// KPI HEADER UI FORMATTING
-// ==========================================
-function formatKpiTabRow_() {
-  // 1. උඩම දකුණේ තියෙන Year & Month Filters හංගලා, මතක තියාගන්නවා
-  const yFilter = document.getElementById('kpiFilterYear');
-  const mFilter = document.getElementById('kpiFilterMonth');
-  
-  if (yFilter && mFilter) {
-      let container = yFilter.parentElement;
-      while (container && container !== document.body) {
-          if (container.contains(mFilter)) {
-              container.id = 'oldKpiFilters'; // ආයේ පෙන්නන්න ID එකක් දෙනවා
-              container.style.display = 'none';
-              break;
-          }
-          container = container.parentElement;
-      }
-  }
-
-  // 2. Tabs තියෙන පේළිය හොයාගන්නවා
-  const tabBtn = document.querySelector('.dash-tab-btn');
-  if (!tabBtn) return;
-  const tabRow = tabBtn.parentElement;
-  
-  // keep position:sticky of the tab bar; only make it a positioning context when it is static
-  if (getComputedStyle(tabRow).position === 'static') tabRow.style.position = 'relative';
-  tabRow.style.display = 'flex';
-  tabRow.style.alignItems = 'center';
-  tabRow.style.justifyContent = 'flex-start';
-
-  // 3. පරණ Back button එකක් තියෙනවා නම් ඒක හංගනවා
-  document.querySelectorAll('button').forEach(btn => {
-      if (btn.getAttribute('onclick')?.includes('closeKpiDetail') && btn.id !== 'newBackBtn' && btn.id !== 'navPrevBtn' && btn.id !== 'navNextBtn') {
-          const bt = btn.textContent.trim();
-          if (bt === '⬅' || bt === '←' || btn.innerHTML.includes('arrow')) btn.style.display = 'none';
-      }
-  });
-
-  // 4. අලුත් Buttons Container එකක් හදනවා
-  let customBtns = document.getElementById('customKpiHeaderBtns');
-  if (!customBtns) {
-      customBtns = document.createElement('div');
-      customBtns.id = 'customKpiHeaderBtns';
-      customBtns.style.cssText = 'position: static; flex: 1 1 100%; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px;';
-      tabRow.appendChild(customBtns);
-  }
-  customBtns.style.display = 'flex';
-
-  // 5. Buttons ටික හදනවා
-  const orderIds = kpiOrderIds_();
-  const isFirst = currentKpiDetailId_ === orderIds[0];
-  const isLast = currentKpiDetailId_ === orderIds[orderIds.length - 1];
-
-  customBtns.innerHTML = `
-      <!-- වම් පැත්තේ Back Button එක -->
-      <button id="newBackBtn" onclick="closeKpiDetail()" style="pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; background: var(--navy, #00245E); color: #fff; border: none; font-weight: 600; font-size: 13px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s;">
-          <span>⬅</span> Back to Dashboard
-      </button>
-
-      <!-- දකුණු පැත්තේ Next / Prev Arrows -->
-      <div style="pointer-events: auto; display: flex; align-items: center; gap: 8px;">
-          <button id="navPrevBtn" onclick="navigateKpiDirection_('prev')" ${isFirst ? 'disabled' : ''} style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line, #dbe4ff); background: ${isFirst ? '#f8fafc' : '#fff'}; color: ${isFirst ? '#cbd5e1' : 'var(--navy)'}; cursor: ${isFirst ? 'not-allowed' : 'pointer'}; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: 0.2s;">⬅</button>
-          <button id="navNextBtn" onclick="navigateKpiDirection_('next')" ${isLast ? 'disabled' : ''} style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line, #dbe4ff); background: ${isLast ? '#f8fafc' : '#fff'}; color: ${isLast ? '#cbd5e1' : 'var(--navy)'}; cursor: ${isLast ? 'not-allowed' : 'pointer'}; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: 0.2s;">➡</button>
-      </div>
-  `;
-}
-
-// ==========================================
-// KPI NAVIGATION LOGIC
-// ==========================================
-function navigateKpiDirection_(dir) {
-  if (!currentKpiDetailId_) return;
-  const ids = kpiOrderIds_();
-  const at = ids.indexOf(currentKpiDetailId_);
-  const nextId = at === -1 ? null : ids[dir === 'prev' ? at - 1 : at + 1] || null;
-
-  if (nextId) {
-      const titles = {
-          'kpi1': 'KPI 01 — Trips Completion Rate',
-          'kpi2': 'KPI 02 — Trips per Driver',
-          'kpi3': 'KPI 03 — Fuel Efficiency'
-      };
-      kpiCustomDefs_.forEach((d) => { titles[d.id] = `${d.no} — ${d.name}`; });
-      openKpiDetail_(nextId, titles[nextId], true);
-  }
 }
 
 function toggleKpiChartView(view) {
@@ -244,7 +152,7 @@ function renderKpiDailyTable_(year, month) {
 
     if (currentKpiDetailId_ === "kpi1") {
       val1 = dayBookings.length; 
-      val2 = dayTrips.length; 
+      val2 = dayTrips.filter(kpiNotEmergency_).length;
       val3 = val1 > 0 ? (val2 / val1) * 100 : 0;
       
       cellClass = val1 === 0 ? "kpi-cell-no-data" : (val3 >= standard ? "kpi-cell-achieved" : "kpi-cell-not-achieved");
@@ -263,7 +171,7 @@ function renderKpiDailyTable_(year, month) {
 
       row1 += `<td>${val1 > 0 ? val1 : '-'}</td>`;
       row2 += `<td>${val2 > 0 ? val2 : '-'}</td>`;
-      row3 += `<td class="${cellClass}">${val2 > 0 ? val3.toFixed(1) : '-'}</td>`;
+      row3 += `<td class="${cellClass}">${val2 > 0 ? Math.round(val3) : '-'}</td>`;
 
     } else if (currentKpiDetailId_ === "kpi3") {
       // KPI 03: Fuel Efficiency
@@ -302,9 +210,15 @@ function renderKpiDailyTable_(year, month) {
   `;
 }
 
+let kpiTrendW_ = 820;   // viewBox width of the trend chart = the width of the box it is drawn in
+
 function renderKpiTrendChart_() {
   const container = document.getElementById("kpiTrendChartContainer");
   if (!container) return;
+
+  // keep the Daily / Weekly buttons in step with the chart (the choice is remembered from the last KPI opened)
+  document.getElementById("kpiChartDailyBtn")?.classList.toggle("active", kpiChartView_ === "daily");
+  document.getElementById("kpiChartWeeklyBtn")?.classList.toggle("active", kpiChartView_ === "weekly");
 
   const year = document.getElementById("kpiDetailYear").value;
   const month = document.getElementById("kpiDetailMonth").value;
@@ -316,7 +230,6 @@ function renderKpiTrendChart_() {
   const cdef = kpiDefById_(currentKpiDetailId_);
   kpiChartLowerIsBetter_ = !!(cdef && cdef.dir === "lower");
   const standard = cdef ? cdef.standard : (currentKpiDetailId_ === "kpi1" ? 95 : (currentKpiDetailId_ === "kpi2" ? 5 : 10));
-  const mainColor = cdef ? "#0891B2" : (currentKpiDetailId_ === "kpi1" ? "#3B82F6" : (currentKpiDetailId_ === "kpi2" ? "#8B5CF6" : "#F59E0B"));
   const unit = cdef ? (cdef.unit.trim() === "%" ? "%" : (cdef.unit ? " " + cdef.unit : "")) : (currentKpiDetailId_ === "kpi1" ? "%" : (currentKpiDetailId_ === "kpi3" ? " Km/L" : ""));
   const trendTitle = cdef ? cdef.name : (currentKpiDetailId_ === "kpi1" ? "Trips Completion Rate" : (currentKpiDetailId_ === "kpi2" ? "Trips per Driver" : "Fuel Efficiency"));
   const daysInMonth = new Date(year, parseInt(month) + 1, 0).getDate();
@@ -340,7 +253,7 @@ function renderKpiTrendChart_() {
       const dayTrips = trips.filter(t => t.Date === dateStr);
       
       let val = 0;
-      if (currentKpiDetailId_ === "kpi1") val = dayBookings.length > 0 ? (dayTrips.length / dayBookings.length) * 100 : 0;
+      if (currentKpiDetailId_ === "kpi1") val = dayBookings.length > 0 ? (dayTrips.filter(kpiNotEmergency_).length / dayBookings.length) * 100 : 0;
       else if (currentKpiDetailId_ === "kpi2") {
         const drivers = new Set(dayTrips.map(t => t["Driver Name"]).filter(Boolean));
         val = drivers.size > 0 ? (dayTrips.length / drivers.size) : 0;
@@ -371,7 +284,7 @@ function renderKpiTrendChart_() {
     });
 
     for (let i = 0; i < 5; i++) {
-      if (currentKpiDetailId_ === "kpi1") dataPoints[i] = weekBookings[i].length > 0 ? (weekTrips[i].length / weekBookings[i].length) * 100 : 0;
+      if (currentKpiDetailId_ === "kpi1") dataPoints[i] = weekBookings[i].length > 0 ? (weekTrips[i].filter(kpiNotEmergency_).length / weekBookings[i].length) * 100 : 0;
       else if (currentKpiDetailId_ === "kpi2") {
         const drivers = new Set(weekTrips[i].map(t => t["Driver Name"]).filter(Boolean));
         dataPoints[i] = drivers.size > 0 ? (weekTrips[i].length / drivers.size) : 0;
@@ -396,64 +309,90 @@ function renderKpiTrendChart_() {
     <div class="kpi-chart-header">
       <div class="kpi-chart-title">${trendTitle} Trend</div>
       <div class="kpi-chart-legend">
-        <span><span class="legend-dot" style="background:${mainColor}"></span> Actual Data</span>
-        <span><span class="legend-line"></span> Standard (${standard}${unit})</span>
+        <span><span class="legend-dot kpi-legend-actual"></span> Actual Data</span>
+        <span><span class="legend-line"></span> Standard (${kpiSign_()} ${standard}${unit})</span>
       </div>
     </div>
   `;
 
-  let svgString = chartType === "line" ? renderKpiLineChartSVG_(dataPoints, labels, mainColor, standard, unit) : renderKpiColumnChartSVG_(dataPoints, labels, standard, unit);
-  container.innerHTML = headerHtml + svgString + `<div id="kpiDailyTableContainer" class="kpi-table-container"></div>`;
+  container.innerHTML = `<div class="kpi-trend-row">
+      <div class="kpi-trend-main">${headerHtml}</div>
+      <div class="kpi-trend-side" id="kpiDaySummary"></div>
+    </div><div id="kpiDailyTableContainer" class="kpi-table-container"></div>`;
+  // draw at the box's own width, so the chart fills it (no empty strip) and the labels stay their normal size
+  const main = container.querySelector(".kpi-trend-main");
+  kpiTrendW_ = Math.max(620, main.clientWidth - 32);
+  main.insertAdjacentHTML("beforeend", chartType === "line" ? renderKpiLineChartSVG_(dataPoints, labels, standard, unit) : renderKpiColumnChartSVG_(dataPoints, labels, standard, unit));
   renderKpiDailyTable_(year, month);
+  renderKpiDayCards_(year, month);
 }
 
-function renderKpiLineChartSVG_(values, labels, color, standard, unit) {
-  const w = 1000, h = 300, padL = 50, padR = 50, padT = 20, padB = 40;
+// Achieved / Not Achieved day cards beside the chart: counts the coloured cells of the daily table (result row),
+// leaving out days that have not arrived yet (a future booking is not a "miss").
+function renderKpiDayCards_(year, month) {
+  const side = document.getElementById("kpiDaySummary"), table = document.getElementById("kpiDailyTableContainer");
+  if (!side || !table) return;
+  const now = new Date(), y = Number(year), m = Number(month);
+  const lastDay = new Date(y, m + 1, 0) <= now ? 31 : (new Date(y, m, 1) > now ? 0 : now.getDate());
+  const count = (cls) => [...table.querySelectorAll("td." + cls)].filter((td) => td.cellIndex <= lastDay).length;   // cell 0 is the row label
+  const hit = count("kpi-cell-achieved"), miss = count("kpi-cell-not-achieved"), total = hit + miss;
+  const hitPct = total ? Math.round((hit / total) * 100) : 0;
+  const card = (cls, icon, label, n, pct) => `<div class="kpi-day-card ${cls}">
+      <div class="kpi-day-top"><span class="kpi-day-icon">${icon}</span><span class="kpi-day-label">${label}</span></div>
+      <div class="kpi-day-num">${n}<small>${n === 1 ? "day" : "days"}</small></div>
+      <div class="kpi-day-bar"><i style="width:${pct}%"></i></div>
+      <div class="kpi-day-sub">${total ? `${pct}% of ${total} ${total === 1 ? "day" : "days"} with data` : "No data this month"}</div>
+    </div>`;
+  side.innerHTML = card("ok", "✓", "Achieved Days", hit, hitPct) + card("bad", "✕", "Not Achieved Days", miss, total ? 100 - hitPct : 0);
+}
+
+// Plot background split at the standard line: green on the side that meets the standard, red on the side that does not
+function kpiZoneBands_(x, top, width, height, stdY) {
+  const y = Math.min(Math.max(stdY, top), top + height), lower = kpiChartLowerIsBetter_;
+  return `<rect class="kpi-zone ${lower ? "bad" : "good"}" x="${x}" y="${top}" width="${width}" height="${y - top}" />
+    <rect class="kpi-zone ${lower ? "good" : "bad"}" x="${x}" y="${y}" width="${width}" height="${top + height - y}" />`;
+}
+
+function renderKpiLineChartSVG_(values, labels, standard, unit) {
+  const w = kpiTrendW_, h = 320, padL = 50, padR = 30, padT = 20, padB = 40;
   const max = Math.max(...values, standard) * 1.2;
   const stepX = (w - padL - padR) / (values.length - 1 || 1);
   const yFor = (v) => padT + (h - padT - padB) * (1 - v / max);
   const xFor = (i) => padL + stepX * i;
   const stdY = yFor(standard);
-  const stdPct = ((stdY - padT) / (h - padT - padB)) * 100;
-  const gradId = "kpiAreaGrad";
-  const points = values.map((v, i) => `${xFor(i)},${yFor(v)}`).join(" ");
-  const areaPoints = `${padL},${h - padB} ${points} ${w - padR},${h - padB}`;
+  const curve = monotoneCurve_(values.map((v, i) => ({ x: xFor(i), y: yFor(v) })));   // smooth, never overshoots
+  const ticks = generateYAxisTicks_(max, h, padT, padB, w, padL, padR);
 
   const dots = values.map((v, i) => `
-    <circle cx="${xFor(i)}" cy="${yFor(v)}" r="3.5" fill="${kpiMeets_(v, standard) ? '#10b981' : '#ef4444'}">
-      <title>${labels[i]}: ${v.toFixed(2)}${unit}</title>
+    <circle class="kpi-trend-dot" cx="${xFor(i)}" cy="${yFor(v)}" r="4">
+      <title>${labels[i]}: ${(currentKpiDetailId_ === "kpi2" ? Math.round(v) : v.toFixed(2))}${unit}</title>
     </circle>
   `).join("");
+
+  const vgrid = values.map((_, i) => `<line class="kpi-vgrid" x1="${xFor(i)}" y1="${padT}" x2="${xFor(i)}" y2="${h - padB}" />`).join("");
 
   const axes = labels.map((m, i) => {
     if (labels.length > 15 && i % 3 !== 0 && i !== labels.length - 1) return "";
     return `<text x="${xFor(i)}" y="${h - 10}" text-anchor="middle" class="line-chart-axis-label">${m}</text>`;
   }).join("");
 
-  return `<svg class="line-chart-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${kpiChartLowerIsBetter_ ? '#ef4444' : '#10b981'}" stop-opacity="0.3"/>
-        <stop offset="${stdPct}%" stop-color="${kpiChartLowerIsBetter_ ? '#ef4444' : '#10b981'}" stop-opacity="0.3"/>
-        <stop offset="${stdPct}%" stop-color="${kpiChartLowerIsBetter_ ? '#10b981' : '#ef4444'}" stop-opacity="0.3"/>
-        <stop offset="100%" stop-color="${kpiChartLowerIsBetter_ ? '#10b981' : '#ef4444'}" stop-opacity="0.1"/>
-      </linearGradient>
-    </defs>
-    ${generateYAxisTicks_(max, h, padT, padB, w, padL, padR).map(t => t.gridLine).join("")}
+  return `<svg class="line-chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet" xmlns="http://www.w3.org/2000/svg">
+    ${kpiZoneBands_(padL, padT, w - padL - padR, h - padT - padB, stdY)}
+    ${ticks.map(t => t.gridLine).join("")}
+    ${vgrid}
     <line class="chart-axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" />
     <line class="chart-axis-line" x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" />
-    ${generateYAxisTicks_(max, h, padT, padB, w, padL, padR).map(t => t.textLabel).join("")}
-    <polygon points="${areaPoints}" fill="url(#${gradId})"></polygon>
-    <polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.5"></polyline>
+    ${ticks.map(t => t.textLabel).join("")}
+    <line class="kpi-std-line" x1="${padL}" y1="${stdY}" x2="${w - padR}" y2="${stdY}" />
+    <path class="kpi-trend-line" d="M ${curve.start}${curve.segs}" />
     ${dots}
     ${axes}
-    <line x1="${padL}" y1="${stdY}" x2="${w - padR}" y2="${stdY}" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" />
-    <text x="${w - padR - 5}" y="${stdY - 5}" text-anchor="end" fill="#64748b" font-size="12" font-weight="bold">Standard: ${standard}${unit}</text>
+    <text x="${w - padR - 5}" y="${stdY - 5}" text-anchor="end" fill="#64748b" font-size="12" font-weight="bold">Standard: ${kpiSign_()} ${standard}${unit}</text>
   </svg>`;
 }
 
 function renderKpiColumnChartSVG_(values, labels, standard, unit) {
-  const w = 1000, h = 300, padL = 50, padR = 50, padT = 20, padB = 40;
+  const w = kpiTrendW_, h = 320, padL = 50, padR = 30, padT = 20, padB = 40;
   const max = Math.max(...values, standard) * 1.2;
   const stepX = (w - padL - padR) / values.length;
   const barWidth = stepX * 0.6;
@@ -463,8 +402,8 @@ function renderKpiColumnChartSVG_(values, labels, standard, unit) {
     const x = padL + (i * stepX) + (stepX - barWidth) / 2;
     const y = padT + (h - padT - padB) * (1 - v / max);
     const height = Math.max(h - padB - y, 0);
-    const barColor = kpiMeets_(v, standard) ? "#10b981" : "#ef4444";
-    return `<rect x="${x}" y="${y}" width="${barWidth}" height="${height}" fill="${barColor}" rx="3" opacity="0.85"><title>${labels[i]}: ${v.toFixed(2)}${unit}</title></rect>`;
+    const barColor = kpiMeets_(v, standard) ? "#059669" : "#dc2626";
+    return `<rect x="${x}" y="${y}" width="${barWidth}" height="${height}" fill="${barColor}" rx="3"><title>${labels[i]}: ${(currentKpiDetailId_ === "kpi2" ? Math.round(v) : v.toFixed(2))}${unit}</title></rect>`;
   }).join("");
 
   const axes = labels.map((m, i) => {
@@ -473,15 +412,16 @@ function renderKpiColumnChartSVG_(values, labels, standard, unit) {
     return `<text x="${x}" y="${h - 10}" text-anchor="middle" class="line-chart-axis-label">${m}</text>`;
   }).join("");
 
-  return `<svg class="line-chart-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg class="line-chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMid meet" xmlns="http://www.w3.org/2000/svg">
+    ${kpiZoneBands_(padL, padT, w - padL - padR, h - padT - padB, stdY)}
     ${generateYAxisTicks_(max, h, padT, padB, w, padL, padR).map(t => t.gridLine).join("")}
     <line class="chart-axis-line" x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" />
     <line class="chart-axis-line" x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" />
     ${generateYAxisTicks_(max, h, padT, padB, w, padL, padR).map(t => t.textLabel).join("")}
     ${bars}
     ${axes}
-    <line x1="${padL}" y1="${stdY}" x2="${w - padR}" y2="${stdY}" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" />
-    <text x="${w - padR - 5}" y="${stdY - 5}" text-anchor="end" fill="#64748b" font-size="12" font-weight="bold">Standard: ${standard}${unit}</text>
+    <line class="kpi-std-line" x1="${padL}" y1="${stdY}" x2="${w - padR}" y2="${stdY}" />
+    <text x="${w - padR - 5}" y="${stdY - 5}" text-anchor="end" fill="#64748b" font-size="12" font-weight="bold">Standard: ${kpiSign_()} ${standard}${unit}</text>
   </svg>`;
 }
 
@@ -546,14 +486,6 @@ function renderNewKpiHeader(meta) {
           <div class="f-calc">${meta.formulaCalc}</div>
         </div>
       </div>
-
-      <div class="kpi-new-nav">
-        <button type="button" class="kpi-nav-back" onclick="closeKpiDetail()">⬅ Back to Dashboard</button>
-        <div class="kpi-nav-arrows">
-          <button type="button" class="kpi-nav-arrow" title="Previous KPI" onclick="navigateKpiDirection_('prev')" ${kpiNavFirst_() ? 'disabled' : ''}>⬅</button>
-          <button type="button" class="kpi-nav-arrow" title="Next KPI" onclick="navigateKpiDirection_('next')" ${kpiNavLast_() ? 'disabled' : ''}>➡</button>
-        </div>
-      </div>
     </div>
   `;
 }
@@ -586,7 +518,7 @@ function renderKpiDetailData_() {
   // ==========================================
   if (currentKpiDetailId_ === "kpi1") {
     const scheduled = filteredBookings.length;
-    const completed = filteredTrips.length;
+    const completed = filteredTrips.filter(kpiNotEmergency_).length;
     const rate = scheduled > 0 ? ((completed / scheduled) * 100) : 0;
     const standard = 95.00;
     
@@ -604,7 +536,7 @@ function renderKpiDetailData_() {
         statusText: statusText,
         statusIcon: statusIcon,
         overall: rate.toFixed(2),
-        standard: standard.toFixed(2),
+        standard: "≥ " + standard.toFixed(2),
         unit: "%",
         formulaText: "= (Completed Trips ÷ Scheduled Trips) × 100",
         formulaCalc: `= ${completed} ÷ ${scheduled} × 100 = ${rate.toFixed(2)}%`,
@@ -677,11 +609,11 @@ function renderKpiDetailData_() {
         statusClass: statusClass,
         statusText: statusText,
         statusIcon: statusIcon,
-        overall: avgTrips.toFixed(2),
-        standard: standard.toFixed(2),
+        overall: String(Math.round(avgTrips)),
+        standard: "≥ " + Math.round(standard),
         unit: "",
         formulaText: "= Total Trips ÷ Total Drivers",
-        formulaCalc: `= ${filteredTrips.length} ÷ ${totalDrivers} = ${avgTrips.toFixed(2)}`,
+        formulaCalc: `= ${filteredTrips.length} ÷ ${totalDrivers} = ${Math.round(avgTrips)}`,
         progressPercent: Math.min((avgTrips / 10) * 100, 100),
         standardPercent: (standard / 10) * 100,
         year: year,
@@ -781,7 +713,7 @@ function renderKpiDetailData_() {
         statusText: statusText,
         statusIcon: statusIcon,
         overall: efficiency.toFixed(2),
-        standard: standardEff.toFixed(2),
+        standard: "≥ " + standardEff.toFixed(2),
         unit: " Km/L",
         formulaText: "= Total Km Travelled ÷ Total Ltr of Fuel",
         formulaCalc: `= ${totalKmP.toLocaleString()} ÷ ${totalFuelP.toLocaleString()} = ${efficiency.toFixed(2)}`,
@@ -979,7 +911,7 @@ function renderVehicleEfficiencyChart_(year, month, filteredTrips, pTransportVeh
       
       <!-- Standard Line -->
       <line x1="${padL}" y1="${stdY}" x2="${w - padR}" y2="${stdY}" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" />
-      <text x="${w - padR - 5}" y="${stdY - 6}" text-anchor="end" font-size="11" fill="#64748b" font-weight="bold">Standard: ${standard} Km/L</text>
+      <text x="${w - padR - 5}" y="${stdY - 6}" text-anchor="end" font-size="11" fill="#64748b" font-weight="bold">Standard: ≥ ${standard} Km/L</text>
       
       ${bars}
       ${axes}
@@ -989,5 +921,16 @@ function renderVehicleEfficiencyChart_(year, month, filteredTrips, pTransportVeh
 
 
 // first / last KPI of the department on screen (prev / next arrows in the detail header)
-function kpiNavFirst_() { const ids = kpiOrderIds_(); return currentKpiDetailId_ === ids[0]; }
-function kpiNavLast_() { const ids = kpiOrderIds_(); return currentKpiDetailId_ === ids[ids.length - 1]; }
+
+// Individual KPI dashboard: the heading card stands on its own, and the controls / chart / tables sit in a separate
+// panel below it — both the same width.
+(function () {
+  const host = document.getElementById("kpiDetailContent"); if (!host) return;
+  const split = () => {
+    const head = host.querySelector(":scope > .kpi-new-header"); if (!head || host.querySelector(":scope > .kpi-detail-body")) return;
+    const rest = []; let n = head.nextSibling; while (n) { rest.push(n); n = n.nextSibling; }
+    const body = document.createElement("div"); body.className = "panel kpi-detail-body"; rest.forEach((x) => body.appendChild(x)); host.appendChild(body);
+  };
+  new MutationObserver(split).observe(host, { childList: true });
+  split();
+})();

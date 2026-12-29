@@ -21,9 +21,9 @@ const KPI_BUILTIN_DEFS_ = [
       a: { tab: "Fuel Management", agg: "sum", field: "Cost", filters: [] },
       b: { tab: "Trip Information", agg: "sum", field: "Total Trip (Km)", filters: [] } } },
   // ----- Automobile Dep: the 3 official KPIs first (calc functions below), then 2 more from the system data -----
-  { n: 6, short: { a: "Tasks Done On Time", b: "Tasks Scheduled" }, name: "Preventive Maintenance Compliance", purpose: "Scheduled services completed on or before their due date", unit: "%", standard: 90, dir: "higher", icon: "🗓️",
-    calc: (p) => kpiCalcPmc_(p),
-    formula: { op: "ratio100", a: { tab: "Service Records", agg: "count", field: "", filters: [] }, b: { tab: "Service Records", agg: "count", field: "", filters: [] } } },
+  { n: 6, short: { a: "Jobs Completed On Time", b: "Jobs Due for Return" }, name: "Preventive Maintenance Compliance", purpose: "Job cards completed on or before the vehicle return date", unit: "%", standard: 90, dir: "higher", icon: "🗓️",
+    calc: (p) => kpiCalcOnTime_(p),
+    formula: { op: "ratio100", a: { tab: "Workshop Jobs", agg: "count", field: "", filters: [] }, b: { tab: "Workshop Jobs", agg: "count", field: "", filters: [] } } },
   { n: 7, short: { a: "Total Repair Hours", b: "Completed Repairs" }, name: "Average Repair Turnaround Time", purpose: "Average hours a completed repair job took (start to finish)", unit: "Hrs", standard: 48, dir: "lower", icon: "⏱️",
     calc: (p) => kpiCalcTurnaround_(p),
     formula: { op: "ratio", a: { tab: "Workshop Jobs", agg: "count", field: "", filters: [] }, b: { tab: "Workshop Jobs", agg: "count", field: "", filters: [] } } },
@@ -48,7 +48,20 @@ function kpiAllIds_() { return ["kpi1", "kpi2", "kpi3"].concat(kpiCustomDefs_.ma
 function kpiIdsOfDept_() { return kpiAllIds_().filter(kpiShownInDept_); }
 kpiOrderIds_ = function () { return kpiIdsOfDept_(); };   // detail view next / previous stays inside the department
 
+// ---------- who may see which department's KPIs (Settings: "Dashboard KPI > Transport Dep / Automobile Dep") ----------
+function kpiDeptAccess_() {
+  const allowed = ((currentUser && currentUser.allowedTabs) || []).map((t) => String(t).toLowerCase());
+  const all = allowed.length === 0 || allowed.includes("dashboard") || allowed.includes("dashboard_kpi");   // full access / old single KPI permission
+  return { Transport: all || allowed.includes("dashboard_kpi_transport"), Automobile: all || allowed.includes("dashboard_kpi_automobile") };
+}
+function kpiEnforceDeptAccess_() {
+  const acc = kpiDeptAccess_();
+  document.querySelectorAll("#kpiDeptBtns .kpi-dept-btn").forEach((b) => { b.style.display = acc[b.dataset.dept] ? "" : "none"; });
+  if (!acc[kpiDept_]) { const ok = ["Transport", "Automobile"].find((d) => acc[d]); if (ok) kpiDept_ = ok; }
+}
+
 function setKpiDept_(dept) {
+  if (!kpiDeptAccess_()[dept]) return;
   kpiDept_ = dept === "Automobile" ? "Automobile" : "Transport";
   try { localStorage.setItem("kpiDept", kpiDept_); } catch (e) {}
   applyKpiDeptCards_();
@@ -57,6 +70,7 @@ function setKpiDept_(dept) {
 }
 
 function applyKpiDeptCards_() {
+  kpiEnforceDeptAccess_();
   document.querySelectorAll("#kpiDeptBtns .kpi-dept-btn").forEach((b) => b.classList.toggle("active", b.dataset.dept === kpiDept_));
   document.querySelectorAll("#kpiCardsContainer .kpi-card-pro").forEach((card) => {
     const id = (card.querySelector(".kpi-value-pro")?.id || "").replace("-value", "");
@@ -88,7 +102,7 @@ function kpiChartTitle_(id) {
   if (id === "kpi1") return "KPI 01: Trips Completion Rate";
   if (id === "kpi2") return "KPI 02: Trips per Driver";
   if (id === "kpi3") return "KPI 03: Fuel Efficiency (P-Transport)";
-  const d = kpiDefById_(id); return d ? `${d.no}: ${d.name}` : id;
+  const d = kpiDefById_(id); return d ? `${kpiShownNo_(d)}: ${d.name}` : id;
 }
 function kpiChartSetup_(id) {
   if (id === "kpi1") return { std: 95, unit: "%", lower: false };
@@ -139,6 +153,7 @@ function kpiDrawChartFor_(id, year) {
 }
 
 renderAllKpiCharts_ = function (year, month) {
+  kpiEnforceDeptAccess_();
   const container = document.getElementById("kpiChartsGrid"); if (!container) return;
   const ids = kpiIdsOfDept_();
   ids.forEach(kpiEnsureChartState_);
@@ -215,25 +230,21 @@ function kpiDT_(s) {                       // "2026-12-05 14:30" / "2026-12-05" 
   return new Date(t.length <= 10 ? t + "T00:00:00" : t.replace(" ", "T")).getTime();
 }
 
-// 1. Preventive Maintenance Compliance = services done on time ÷ services scheduled × 100
-//    A service record's "Next Due (Date)" is the schedule. It is "done on time" when the same vehicle's next
-//    service record is dated on or before that due date. Only due dates that have already passed are counted.
-function kpiCalcPmc_(p) {
+// 1. Preventive Maintenance Compliance = jobs completed by the return date ÷ jobs that had to be returned × 100
+//    Every job type counts. The return date is the job card's "Expected Return Date" (set on Start Job). A job is
+//    counted once that date has passed, or on the date itself if it is already completed.
+function kpiCalcOnTime_(p) {
   const [from, to] = kpiPeriodRange_(p), today = kpiTodayStr_();
-  const byVeh = {};
-  (cache.Maintenance || []).forEach((r) => { const v = String(r.VehicleID || "").trim().toUpperCase(); if (v && kpiD10_(r.Date)) (byVeh[v] = byVeh[v] || []).push(r); });
-  let scheduled = 0, onTime = 0;
-  Object.values(byVeh).forEach((list) => {
-    list.sort((x, y) => kpiD10_(x.Date).localeCompare(kpiD10_(y.Date)));
-    list.forEach((r, i) => {
-      const due = kpiD10_(r.NextDueDate);
-      if (!due || due < from || due > to || due > today) return;
-      scheduled++;
-      const next = list[i + 1];
-      if (next && kpiD10_(next.Date) <= due) onTime++;
-    });
+  let due = 0, onTime = 0;
+  (cache.JobCards || []).forEach((j) => {
+    const date = kpiD10_(j["Expected Return Date"]);
+    if (!date || date < from || date > to || date > today) return;
+    const done = j.Status === "Completed" ? kpiD10_(j["Complete Date"]) : "";
+    if (date === today && !done) return;          // the day is not over yet
+    due++;
+    if (done && done <= date) onTime++;
   });
-  return { a: onTime, b: scheduled };
+  return { a: onTime, b: due };
 }
 
 // 2. Average Repair Turnaround Time = total repair hours ÷ completed repairs

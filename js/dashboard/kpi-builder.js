@@ -31,6 +31,7 @@ let kpiChartLowerIsBetter_ = false;
 
 function kpiDefById_(id) { return kpiCustomDefs_.find((d) => d.id === id) || null; }
 function kpiMeets_(v, standard) { return kpiChartLowerIsBetter_ ? v <= standard : v >= standard; }
+function kpiSign_() { return kpiChartLowerIsBetter_ ? "≤" : "≥"; }   // shown in front of a standard on the charts
 function isKpiAdmin_() { return String((currentUser && currentUser.role) || "").toLowerCase() === "admin"; }
 function kpiOrderIds_() { return ["kpi1", "kpi2", "kpi3"].concat(kpiCustomDefs_.map((d) => d.id)); }
 function kpiIsPercent_(id) { const d = kpiDefById_(id); return id === "kpi1" || (d && d.unit.trim() === "%"); }
@@ -163,15 +164,18 @@ async function kpiEnsureSheets_(tabs) {
 }
 
 // ---------- dashboard cards for custom KPIs ----------
+// Number printed on screen: each department counts 01–05. d.no stays unique (06–10 for Automobile) because
+// the Google Sheet tabs and the "KPI Status" rows are found by it.
+function kpiShownNo_(d) { return d.builtin && d.dept === "Automobile" ? "KPI " + String(d.n - 5).padStart(2, "0") : d.no; }
 function kpiCustomCardHtml_(d) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const titleJs = esc(`${d.no}: ${d.name}`).replace(/'/g, "\\'");
+  const titleJs = esc(`${kpiShownNo_(d)}: ${d.name}`).replace(/'/g, "\\'");
   return `<div class="kpi-card-pro" data-custom="1" onclick="openKpiDetail_('${d.id}', '${titleJs}')" style="cursor: pointer;">
-    <div class="kpi-top-row"><span class="kpi-icon">${d.icon || "📊"}</span><div class="kpi-label-number">${esc(d.no)}</div><div class="kpi-toggle"></div></div>
+    <div class="kpi-top-row"><span class="kpi-icon">${d.icon || "📊"}</span><div class="kpi-label-number">${esc(kpiShownNo_(d))}</div><div class="kpi-toggle"></div></div>
     <div class="kpi-title-pro">${esc(d.name)}</div>
     <div class="kpi-value-row"><span class="kpi-value-pro" id="${d.id}-value">0.00</span><span class="kpi-unit">${esc(d.unit)}</span></div>
     <div class="kpi-badge-row">
-      <div class="kpi-badge-standard">STANDARD: <span>${d.dir === "lower" ? "≤ " : ""}${d.standard.toFixed(2)}${esc(d.unit.trim() === "%" ? "%" : "")}</span></div>
+      <div class="kpi-badge-standard">STANDARD: <span>${d.dir === "lower" ? "≤" : "≥"} ${d.standard.toFixed(2)}${esc(d.unit.trim() === "%" ? "%" : "")}</span></div>
       <div class="kpi-status-badge" id="${d.id}-status" style="background:#e2e8f0; color:#64748b;">⚪ No Data</div>
     </div>
     <div class="kpi-progress-line"></div>
@@ -244,10 +248,10 @@ function renderCustomKpiDetail_(year, month, content) {
 
   content.innerHTML = `
     ${renderNewKpiHeader({
-      title: `${d.no} — ${d.name}`,
+      title: `${kpiShownNo_(d)} — ${d.name}`,
       subtitle: d.purpose || "Custom KPI",
       statusClass, statusText: status, statusIcon,
-      overall: res.value.toFixed(2), standard: (d.dir === "lower" ? "≤ " : "") + d.standard.toFixed(2), unit: unitTxt,
+      overall: res.value.toFixed(2), standard: (d.dir === "lower" ? "≤ " : "≥ ") + d.standard.toFixed(2), unit: unitTxt,
       formulaText: kpiFormulaText_(d), formulaCalc: calc,
       progressPercent: Math.min((res.value / ((d.standard || 1) * 2)) * 100, 100), standardPercent: 50,
       year, month

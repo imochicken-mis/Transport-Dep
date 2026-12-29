@@ -460,6 +460,7 @@ function renderKanbanColumn_(title, type, items) {
           ${job["Other Details"] ? `<div class="detail-row"><span>Other:</span> ${job["Other Details"]}</div>` : ""}
           ${(type === "progress" || type === "completed") && job["Assigned To"] ? `<div class="detail-row" style="margin-top:4px; border-top:1px dashed #eee; padding-top:4px;"><span>Mechanic:</span> <b>${job["Assigned To"]}</b></div>` : ""}
           ${(type === "progress" || type === "completed") && job["Start Date"] ? `<div class="detail-row"><span>Started:</span> ${job["Start Date"]}</div>` : ""}
+          ${(type === "progress" || type === "completed") && job[RETURN_DATE_COL_] ? returnDateRow_(job, type) : ""}
           ${type === "completed" && job["Complete Date"] ? `<div class="detail-row"><span>Ended:</span> ${job["Complete Date"]}</div><div class="detail-row" style="margin-top:2px;"><span>Duration:</span> <b style="color:#b45309;">⏱️ ${calculateJobDuration_(job["Start Date"], job["Complete Date"])}</b></div>` : ""}
           ${type === "completed" && job["Feedback"] ? `<div class="detail-row feedback-row" style="margin-top:4px; border-top:1px dashed #eee; padding-top:4px;"><span>Feedback:</span> <span class="feedback-text">⭐ ${job["Feedback"]}</span></div>` : ""}
         </div>
@@ -474,11 +475,23 @@ function renderKanbanColumn_(title, type, items) {
   return `<div class="kanban-col"><div class="kanban-col-head ${type}">${title}<span class="badge">${items.length}</span></div>${filterable ? kanbanPrioBar_(type, allItems) : ""}${isDone ? kanbanDoneBar_() : ""}<div class="kanban-cards-wrap">${cardsHtml || `<div class="hint" style="text-align:center; margin-top:20px;">${emptyMsg}</div>`}</div></div>`;
 }
 
+// ---- Vehicle Return Date: set when a job is started; the date Automobile Dep can give the vehicle back ----
+const RETURN_DATE_COL_ = "Expected Return Date";   // JobCards sheet column
+function todayColombo_() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" }); }
+function returnDateRow_(job, type) {
+  const date = String(job[RETURN_DATE_COL_]).slice(0, 10);
+  const late = type === "progress" && date < todayColombo_();
+  return `<div class="detail-row"><span>Return date:</span> <b${late ? ' style="color:#dc2626;"' : ""}>${date}${late ? " (overdue)" : ""}</b></div>`;
+}
+
 async function openStartJobModal(id) {
   const job = cache.JobCards.find(j => String(j.ID) === String(id)); if (!job) return;
   document.getElementById("startJobNo").textContent = job.ID.startsWith("AMJ-") ? job.ID : `AMJ-${String(job.ID).padStart(6, '0')}`;
   document.getElementById("startJobModal").classList.add("open");
   document.getElementById("submitStartJobBtn").onclick = () => submitJobStart(id);
+  const returnDate = document.getElementById("startJobReturnDate");
+  returnDate.min = todayColombo_();
+  returnDate.value = String(job[RETURN_DATE_COL_] || "").slice(0, 10);
 
   // Assigned Mechanic = Active mechanics (Employees → Mechanics: Automobile department)
   const sel = document.getElementById("startJobMechanic");
@@ -496,16 +509,29 @@ async function openStartJobModal(id) {
 async function submitJobStart(id) {
   const mechanic = document.getElementById("startJobMechanic").value.trim();
   if (!mechanic) { alert("Please select the mechanic to start the job."); return; }
+  const returnInput = document.getElementById("startJobReturnDate"), returnDate = returnInput.value;
+  if (!returnDate) { alert("Please enter the date the vehicle can be given back."); return; }
+  if (returnDate < returnInput.min) { alert("Vehicle Return Date cannot be before today."); return; }
+  const columnKnown = RETURN_DATE_COL_ in (cache.JobCards.find(j => String(j.ID) === String(id)) || {});   // every header of the sheet is a key
   const btn = document.getElementById("submitStartJobBtn"); const originalText = btn.textContent;
   btn.disabled = true; btn.textContent = "Starting...";
   try {
     const tz = "Asia/Colombo"; const now = new Date().toLocaleString("sv-SE", { timeZone: tz }).replace("T", " ").slice(0, 16); 
-    const payload = { ID: id, Status: "In Progress", "Assigned To": mechanic, "Start Date": now };
+    const payload = { ID: id, Status: "In Progress", "Assigned To": mechanic, "Start Date": now, [RETURN_DATE_COL_]: returnDate };
     await Api.update("JobCards", payload, currentUser.username);
     document.getElementById("startJobModal").classList.remove("open");
     updateJobCardIncremental_(payload);
     btn.disabled = false; btn.textContent = originalText;
+    if (!columnKnown) warnIfReturnDateNotSaved_(id);
   } catch (err) { alert("Failed to start job: " + err.message); btn.disabled = false; btn.textContent = originalText; }
+}
+
+// The sheet only stores columns it has: tell the user if the return date was dropped
+async function warnIfReturnDateNotSaved_(id) {
+  try {
+    const row = (await Api.list("JobCards")).find(j => String(j.ID) === String(id));
+    if (row && !row[RETURN_DATE_COL_]) alert(`⚠️ The job was started, but the Vehicle Return Date was not saved.\n\nAdd a column named "${RETURN_DATE_COL_}" to the JobCards sheet, then set the date with the ✎ Edit button.`);
+  } catch (e) { /* could not check; the job itself is saved */ }
 }
 
 function updateJobCardIncremental_(jobUpdate) {
@@ -647,16 +673,23 @@ function openCompleteJobModal(id) {
   completeMatSaved_ = 0;
   document.getElementById("matBody").innerHTML = ""; matAddRow_();                    // one empty row to start with
   document.getElementById("matAddBtn").onclick = () => { matAddRow_(); const last = document.getElementById("matBody").lastElementChild; last?.querySelector(".mat-name")?.focus(); };
+  // Next Due fields: Service jobs only; the date picker starts from tomorrow
+  const dueDate = document.getElementById("completeNextDueDate");
+  dueDate.value = ""; document.getElementById("completeNextDueKM").value = "";
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  dueDate.min = tomorrow.toLocaleDateString("sv-SE", { timeZone: "Asia/Colombo" });
+  document.getElementById("completeNextDue").style.display = String(job["Job Type"] || "").trim() === "Service" ? "" : "none";
   document.getElementById("completeJobModal").classList.add("open");
   document.getElementById("submitCompleteJobBtn").onclick = () => submitJobCompletion(id);
 }
 
 // Completed job → Service Records (Job Type = Service) or Repair Records (Job Type = Repair)
-async function createServiceRepairRecord_(job, jobNo, cost, remarks, dateStr) {
+async function createServiceRepairRecord_(job, jobNo, cost, remarks, dateStr, nextDue) {
   const type = String(job["Job Type"] || "").trim();
   const user = (currentUser && currentUser.username) || "";
   if (type === "Service") {
-    const rec = { JobCardNo: jobNo, VehicleID: job["Vehicle No"], ServiceType: job.Type || "", Date: dateStr, Cost: cost };
+    const rec = { JobCardNo: jobNo, VehicleID: job["Vehicle No"], ServiceType: job.Type || "", Date: dateStr, Cost: cost,
+      NextDueDate: nextDue?.date || "", NextDueKM: nextDue?.km || "" };
     const res = await Api.add("Maintenance", rec, user);
     if (cache.Maintenance) cache.Maintenance.push({ ID: res.id, ...rec });
     return "service";
@@ -674,6 +707,14 @@ async function submitJobCompletion(id) {
   const remarks = document.getElementById("completeJobRemarks").value; const feedback = document.getElementById("completeJobFeedback").value;
   const { rows, problem } = matCollect_();
   if (problem) { alert(problem); return; }
+  // Next Due is read only when the fields are on screen (Service jobs)
+  let nextDue = { date: "", km: "" };
+  if (document.getElementById("completeNextDue").style.display !== "none") {
+    const dueDate = document.getElementById("completeNextDueDate"), dueKm = document.getElementById("completeNextDueKM");
+    nextDue = { date: dueDate.value, km: dueKm.value.trim() };
+    if (dueDate.validity.badInput || (nextDue.date && nextDue.date < dueDate.min)) { alert("Next Due (Date) must be a date after today."); return; }
+    if (dueKm.validity.badInput || (nextDue.km && !(Number(nextDue.km) > 0))) { alert("Please enter a valid Next Due (Km)."); return; }
+  }
   const btn = document.getElementById("submitCompleteJobBtn"); const label = btn.textContent;
   btn.disabled = true; btn.textContent = "Saving…";
   try {
@@ -693,7 +734,7 @@ async function submitJobCompletion(id) {
 
     // a completed Service / Repair job is also written to the Service / Repair records (Service & Maintenance tab)
     let recordNote = "";
-    try { recordNote = await createServiceRepairRecord_(job, jobNo, grand, remarks, now.slice(0, 10)); }
+    try { recordNote = await createServiceRepairRecord_(job, jobNo, grand, remarks, now.slice(0, 10), nextDue); }
     catch (recErr) { recordNote = `The job is completed, but its Service / Repair record could not be saved: ${recErr.message}`; }
 
     document.getElementById("completeJobModal").classList.remove("open"); loadJobCardsView();
@@ -728,6 +769,7 @@ async function printJobCard(job) {
   const workItems = [
     job["Assigned To"] ? ["Mechanic", esc(job["Assigned To"])] : null,
     job["Start Date"] ? ["Started", esc(fmtDT(job["Start Date"]))] : null,
+    job[RETURN_DATE_COL_] ? ["Return date", esc(String(job[RETURN_DATE_COL_]).slice(0, 10))] : null,
     job.Status === "Completed" && job["Complete Date"] ? ["Completed", esc(fmtDT(job["Complete Date"]))] : null
   ].filter(Boolean);
   const workHtml = workItems.length ? `<div class="work-strip">${workItems.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>` : "";

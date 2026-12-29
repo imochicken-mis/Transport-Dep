@@ -130,7 +130,7 @@ function getChartData_(kpiId, year, month, bookings, trips, fuel, pTransportVehi
 // ✅ අගය ගණනය කරන Function එක
 function calcKpiValue_(kpiId, bRows, tRows, fRows, pVeh) {
   if (kpiId === "kpi1") {
-    return bRows.length > 0 ? (tRows.length / bRows.length) * 100 : 0;
+    return bRows.length > 0 ? (tRows.filter(kpiNotEmergency_).length / bRows.length) * 100 : 0;
   } else if (kpiId === "kpi2") {
     const drivers = new Set(tRows.map(t => t["Driver Name"]).filter(Boolean));
     return drivers.size > 0 ? (tRows.length / drivers.size) : 0;
@@ -165,7 +165,7 @@ function drawKpiChartSVG_(kpiId, data, color, standard, unit) {
     const points = values.map((v, i) => `${xFor(i)},${yFor(v)}`).join(" ");
     const dots = values.map((v, i) => `
       <circle cx="${xFor(i)}" cy="${yFor(v)}" r="4" fill="${color}" stroke="#fff" stroke-width="2">
-        <title>${labels[i]}: ${v.toFixed(2)}${unit}</title>
+        <title>${labels[i]}: ${(kpiId === "kpi2" ? Math.round(v) : v.toFixed(2))}${unit}</title>
       </circle>
     `).join("");
     
@@ -181,7 +181,7 @@ function drawKpiChartSVG_(kpiId, data, color, standard, unit) {
       const y = yFor(v);
       const height = Math.max(h - padB - y, 0);
       return `<rect x="${x}" y="${y}" width="${barWidth}" height="${height}" fill="${color}" rx="3" opacity="0.85">
-        <title>${labels[i]}: ${v.toFixed(2)}${unit}</title>
+        <title>${labels[i]}: ${(kpiId === "kpi2" ? Math.round(v) : v.toFixed(2))}${unit}</title>
       </rect>`;
     }).join("");
   }
@@ -210,7 +210,7 @@ function drawKpiChartSVG_(kpiId, data, color, standard, unit) {
       
       <!-- Standard Line -->
       <line x1="${padL}" y1="${stdY}" x2="${w - padR}" y2="${stdY}" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,4" />
-      <text x="${w - padR - 5}" y="${stdY - 6}" text-anchor="end" font-size="11" fill="#ef4444" font-weight="bold">Std: ${standard}${unit}</text>
+      <text x="${w - padR - 5}" y="${stdY - 6}" text-anchor="end" font-size="11" fill="#ef4444" font-weight="bold">Std: ${kpiSign_()} ${standard}${unit}</text>
       
       ${chartContent}
       ${axes}
@@ -280,7 +280,7 @@ function renderKpiDashboard_() {
     // KPI 01: Trips Completion Rate
     // ==========================================
     const totalScheduled = filteredBookings.length;
-    const totalCompleted = filteredTrips.length;
+    const totalCompleted = filteredTrips.filter(kpiNotEmergency_).length;
 
     let completionRate = 0;
     let kpi1Status = "No Data";
@@ -340,7 +340,7 @@ function renderKpiDashboard_() {
       setKpiCardState_(kpi2Card, kpi2Status);
       updateKpiDayDonut_("kpi2", filterYear, filterMonth);
       const k2Val = document.getElementById("kpi2-value");
-      if (k2Val) k2Val.textContent = tripsPerDriver.toFixed(2);
+      if (k2Val) k2Val.textContent = Math.round(tripsPerDriver);
       
       const k2Drivers = document.getElementById("kpi2-drivers");
       if (k2Drivers) k2Drivers.textContent = driverCount;
@@ -447,25 +447,25 @@ function renderKpiDashboard_() {
 function applyDashboardTabPermissions_() {
   if (!currentUser) return;
   const allowed = (currentUser.allowedTabs || []).map(t => t.toLowerCase());
-  const hasFullDash = allowed.length === 0 || allowed.includes("dashboard");
-  const hasKpiOnly = allowed.includes("dashboard_kpi") && !hasFullDash;
-
-  const tabBtns = document.querySelectorAll(".dash-tab-btn");
+  const full = allowed.length === 0 || allowed.includes("dashboard");
+  const can = {
+    fleet: full || allowed.includes("dashboard_overall"),
+    vehicle: full || allowed.includes("dashboard_individual"),
+    trp: full || allowed.includes("dashboard_trp"),
+    atm: full || allowed.includes("dashboard_atm"),
+  };
+  const tabBtns = document.querySelectorAll(".dash-tab-btn[data-target]");
   if (!tabBtns.length) return;
+  tabBtns.forEach((btn) => { btn.style.display = can[btn.dataset.target] ? "block" : "none"; });
+  if (full) return;
 
-  tabBtns.forEach(btn => {
-    if (hasKpiOnly && btn.dataset.target !== "kpi") btn.style.display = "none"; 
-    else btn.style.display = "block";
-  });
-
-  if (hasKpiOnly) {
-    tabBtns.forEach(b => b.classList.remove("active"));
-    const kpiBtn = document.querySelector('.dash-tab-btn[data-target="kpi"]');
-    if (kpiBtn) kpiBtn.classList.add("active");
-    document.getElementById("dash-kpi-section").style.display = "block";
-    document.getElementById("dash-fleet-section").style.display = "none";
-    document.getElementById("dash-vehicle-section").style.display = "none";
-  }
+  const activeBtn = document.querySelector(".dash-tab-btn[data-target].active");
+  if (activeBtn && can[activeBtn.dataset.target]) return;
+  const first = Array.from(tabBtns).find((b) => can[b.dataset.target]); if (!first) return;
+  tabBtns.forEach((b) => b.classList.remove("active"));
+  first.classList.add("active");
+  const sec = { fleet: "dash-fleet-section", vehicle: "dash-vehicle-section", trp: "dash-trp-section", atm: "dash-atm-section" };
+  Object.entries(sec).forEach(([k, elId]) => { const el = document.getElementById(elId); if (el) el.style.display = k === first.dataset.target ? "block" : "none"; });
 }
 
 function gauge(label, value, max, color, tooltipRows, cardClass) {
@@ -543,3 +543,7 @@ function updateKpiChartsHeading_(view) {
   if (h) h.textContent = names[view] || names.monthly;
   if (p) p.textContent = subs[view] || subs.monthly;
 }
+
+// Emergency trips (added from the booking calendar with "Add Emergency Trip") are not booked trips,
+// so they are left out of KPI 01 Trips Completion Rate.
+function kpiNotEmergency_(t) { return !/emergency/i.test(String((t && t["Booking Number"]) || "")); }

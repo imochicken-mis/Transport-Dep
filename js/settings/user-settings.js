@@ -34,7 +34,7 @@ async function renderSettingsView_() {
     <div id="setTabForms" style="display:none;">
     <div class="panel" style="margin-bottom:16px;"><div class="panel-head"><h2>🔗 Public Request Forms (no login)</h2></div>
       <div class="panel-body">
-        ${[["All Forms (one link, 4 buttons)", "forms", "Share this one link: it shows buttons for Job Request, Vehicle Booking, Fuel Refill and IOU."], ["Job Request form", "jobrequest", "For drivers / staff to send a job request to the workshop."], ["Vehicle Booking form", "booking", "For staff to request a vehicle. It arrives as a Pending booking."], ["Fuel Refill form", "fuel", "For drivers / vehicle users to record a refill. It goes straight into Fuel Management."], ["IOU form (PIN protected)", "iou", "To record a new IOU or add a bill to an IOU. Staff need the PIN."]].map(([label, page, hint]) => {
+        ${[["All Forms (one link, all buttons)", "forms", "Share this one link: it shows buttons for Job Request, Vehicle Booking, Fuel Refill, Lubricant and IOU."], ["Job Request form", "jobrequest", "For drivers / staff to send a job request to the workshop."], ["Vehicle Booking form", "booking", "For staff to request a vehicle. It arrives as a Pending booking."], ["Fuel Refill form", "fuel", "For drivers / vehicle users to record a refill. It goes straight into Fuel Management."], ["Lubricant form", "lubricant", "For mechanics to record oil put into a vehicle. It goes straight into Lubricant Management."], ["IOU form (PIN protected)", "iou", "To record a new IOU or add a bill to an IOU. Staff need the PIN."]].map(([label, page, hint]) => {
           const url = `${API_URL}?page=${page}`;
           return `<div class="form-link-row">
             <div class="form-link-info"><b>${label}</b><span class="hint" style="margin:0;">${hint}</span></div>
@@ -73,22 +73,46 @@ async function renderSettingsView_() {
   catch (err) { document.getElementById("usersListContainer").innerHTML = `<p class="hint">❌ Couldn't load users — ${err.message}</p>`; }
 }
 
-const SETTINGS_TABS_ = [
-  { key: "dashboard", label: "Dashboard (Full)", icon: "📊" }, { key: "dashboard_kpi", label: "Dashboard > KPI", icon: "📈" },
-  { key: "vehicles", label: "Vehicle Master", icon: "🚗" }, { key: "employees", label: "Employees (Full)", icon: "👨‍✈️" },
-  { key: "drivers", label: "Employees > Drivers", icon: "🚙" }, { key: "mechanics", label: "Employees > Mechanics", icon: "🔧" },
-  { key: "fuel", label: "Fuel", icon: "⛽" }, { key: "Lubricant", label: "Lubricant", icon: "🛢️" },
-  { key: "Tyre", label: "Tyre", icon: "🛞" }, { key: "Battery", label: "Battery", icon: "🔋" },
-  { key: "maintenance", label: "Maintenance (Full)", icon: "🛠️" }, { key: "serviceRecords", label: "Maintenance > Service", icon: "⚙️" },
-  { key: "repairParts", label: "Maintenance > Repair", icon: "🔨" }, { key: "licenseInsurance", label: "License & Ins. (Full)", icon: "🛡️" },
-  { key: "License", label: "License & Ins. > License", icon: "📄" }, { key: "Insurance", label: "License & Ins. > Insurance", icon: "🛡️" },
-  { key: "Accident", label: "Accident", icon: "⚠️" }, { key: "tracking", label: "Tracking", icon: "📍" },
-  { key: "bookings", label: "Vehicle Booking", icon: "📅" }, { key: "jobcards", label: "Workshop Jobs", icon: "🛠️" },
-  { key: "jobrequests", label: "Job Requests", icon: "📝" }, { key: "attendance", label: "Attendance", icon: "⏱️" },
-  { key: "attendance_transport", label: "Attendance > Transport", icon: "🚌" }, { key: "attendance_automobile", label: "Attendance > Automobile", icon: "🔧" },
-  { key: "tripInfo", label: "Trip Info", icon: "🛣️" }, { key: "iou", label: "IOU Recorder", icon: "🧾" }
+// Permission table: one row per tab / sub tab. `key` is what is stored in the Users sheet
+// (AllowedTabs / NoEditTabs / NoDeleteTabs), so existing data keeps working.
+const SETTINGS_GROUPS_ = [
+  { main: "KPI Analysis", icon: "🎯", subs: [
+    { key: "dashboard_kpi_transport", label: "Transport Dep" }, { key: "dashboard_kpi_automobile", label: "Automobile Dep" } ] },
+  { main: "Dashboard", icon: "📊", subs: [
+    { key: "dashboard_overall", label: "Overall Analysis" }, { key: "dashboard_individual", label: "Individual Analysis" },
+    { key: "dashboard_trp", label: "TRP Dep Dash" }, { key: "dashboard_atm", label: "ATM Dep Dash" } ] },
+  { main: "Vehicle Cost Report", icon: "🧮", subs: [{ key: "costReport" }] },
+  { main: "Vehicle Master", icon: "🚗", subs: [{ key: "vehicles" }] },
+  { main: "Employees", icon: "👨‍✈️", subs: [{ key: "drivers", label: "Drivers" }, { key: "mechanics", label: "Mechanics" }] },
+  { main: "Fuel", icon: "⛽", subs: [{ key: "fuel" }] },
+  { main: "Lubricant", icon: "🛢️", subs: [{ key: "Lubricant" }] },
+  { main: "Tyre", icon: "🛞", subs: [{ key: "Tyre" }] },
+  { main: "Battery", icon: "🔋", subs: [{ key: "Battery" }] },
+  { main: "Maintenance", icon: "🛠️", subs: [{ key: "serviceRecords", label: "Service" }, { key: "repairParts", label: "Repair" }] },
+  { main: "License & Insurance", icon: "🛡️", subs: [{ key: "License", label: "License" }, { key: "Insurance", label: "Insurance" }] },
+  { main: "Accident", icon: "⚠️", subs: [{ key: "Accident" }] },
+  { main: "Tracking", icon: "📍", subs: [{ key: "tracking" }] },
+  { main: "Vehicle Booking", icon: "📅", subs: [{ key: "bookings" }] },
+  { main: "Workshop Jobs", icon: "🛠️", subs: [{ key: "jobcards" }] },
+  { main: "Job Requests", icon: "📝", subs: [{ key: "jobrequests" }] },
+  { main: "Attendance", icon: "⏱️", subs: [{ key: "attendance_transport", label: "Transport" }, { key: "attendance_automobile", label: "Automobile" }] },
+  { main: "Trip Info", icon: "🛣️", subs: [{ key: "tripInfo" }] },
+  { main: "IOU Recorder", icon: "🧾", subs: [{ key: "iou" }] },
 ];
+const SETTINGS_TABS_ = SETTINGS_GROUPS_.flatMap((g) => g.subs);   // flat list of every permission key
 
+// Old data stored a whole-tab key ("maintenance", "dashboard" …) that meant "all its sub tabs": expand it for the table.
+const SETTINGS_LEGACY_ = { dashboard: ["dashboard_kpi_transport", "dashboard_kpi_automobile", "dashboard_overall", "dashboard_individual", "dashboard_trp", "dashboard_atm"],
+  dashboard_kpi: ["dashboard_kpi_transport", "dashboard_kpi_automobile"], employees: ["drivers", "mechanics"], maintenance: ["serviceRecords", "repairParts"],
+  licenseInsurance: ["License", "Insurance"], attendance: ["attendance_transport", "attendance_automobile"] };
+function permSet_(str) {
+  const set = new Set();
+  String(str || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).forEach((k) => {
+    const legacyKey = Object.keys(SETTINGS_LEGACY_).find((l) => l.toLowerCase() === k);
+    if (legacyKey) SETTINGS_LEGACY_[legacyKey].forEach((x) => set.add(x.toLowerCase())); else set.add(k);
+  });
+  return set;
+}
 function userIdOf_(u) { return u.ID ?? u.Id ?? u.id; }
 
 // Compact card per user; click opens the full access window
@@ -98,7 +122,7 @@ function paintUsersList_(filterText) {
   const rows = usersCache_.filter((u) => JSON.stringify(u).toLowerCase().includes((filterText || "").toLowerCase()));
   if (!rows.length) { container.innerHTML = `<p class="hint">No matching users.</p>`; return; }
 
-  const countOf = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean).length;
+  const countOf = (s) => permSet_(s).size;
   const palette = ["#3B82F6", "#8B5CF6", "#F59E0B", "#EF4444", "#10B981", "#06B6D4"];
   const total = SETTINGS_TABS_.length;
   container.innerHTML = `<div class="user-tiles">` + rows.map((u, i) => {
@@ -155,33 +179,51 @@ function wireUserCard_(card, id, origUser) {
     if (pwdInput.value.trim() !== "") { setPending_(id, "Password", pwdInput.value); card.classList.add("user-changed"); }
     else { clearPending_(id, "Password"); checkCardChanged_(card, id); }
   });
-  card.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+
+  const box = (tr, g) => tr.querySelector(`input[data-group="${g}"]`);
+  const allKeys = SETTINGS_TABS_.map((t) => t.key.toLowerCase());
+  const recompute = () => {
+    ["allowed", "noedit", "nodelete"].forEach((group) => {
+      const col = groupToColumn_(group);
+      const origRaw = origUser ? String(origUser[col] || "").trim() : "";
+      const origSet = group === "allowed" && !origRaw ? new Set(allKeys) : permSet_(origRaw);   // empty "AllowedTabs" = everything
+      const current = getCurrentCheckboxValue_(card, group);
+      const same = current.length === origSet.size && current.every((k) => origSet.has(k.toLowerCase()));
+      if (!same) { setPending_(id, col, current.join(",")); card.classList.add("user-changed"); }
+      else { clearPending_(id, col); checkCardChanged_(card, id); }
+    });
+  };
+  card.querySelectorAll('.perm-table input[type="checkbox"]').forEach((cb) => {
     cb.addEventListener("change", () => {
-      const group = cb.dataset.group; const colName = groupToColumn_(group);
-      const origValue = origUser ? String(origUser[colName] || "") : "";
-      const origArr = origValue.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-      const currentArr = getCurrentCheckboxValue_(card, group);
-      const changed = !arraysEqual_(currentArr.map((s) => s.toLowerCase()), origArr);
-      if (changed) { setPending_(id, colName, currentArr.join(",")); card.classList.add("user-changed"); }
-      else { clearPending_(id, colName); checkCardChanged_(card, id); }
+      const tr = cb.closest("tr"), g = cb.dataset.group;
+      if (g === "full") {                       // Full Access = allowed, and no edit / delete restriction
+        box(tr, "allowed").checked = cb.checked;
+        if (cb.checked) { box(tr, "noedit").checked = false; box(tr, "nodelete").checked = false; }
+      }
+      box(tr, "full").checked = box(tr, "allowed").checked && !box(tr, "noedit").checked && !box(tr, "nodelete").checked;
+      recompute();
     });
   });
 }
 
 function renderUserCard_(u) {
   const id = u.ID ?? u.Id ?? u.id;
-  const pwd = pendingChanges_[id]?.Password ?? "";
-  const email = String(pendingChanges_[id]?.Email ?? u.Email ?? "").replace(/"/g, "&quot;");
+  const pend = pendingChanges_[id] || {};
+  const pwd = pend.Password ?? "";
+  const email = String(pend.Email ?? u.Email ?? "").replace(/"/g, "&quot;");
   const isAdmin = String(u.Role || "").toLowerCase() === "admin";
-  const allowedArr = String(u.AllowedTabs || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const noEditArr = String(u.NoEditTabs || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const noDeleteArr = String(u.NoDeleteTabs || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const isAllAllowed = allowedArr.length === 0;
+  const rawAllowed = String(pend.AllowedTabs ?? u.AllowedTabs ?? "").trim();
+  const allowedSet = rawAllowed ? permSet_(rawAllowed) : new Set(SETTINGS_TABS_.map((t) => t.key.toLowerCase()));   // empty = full access
+  const noEditSet = permSet_(pend.NoEditTabs ?? u.NoEditTabs), noDelSet = permSet_(pend.NoDeleteTabs ?? u.NoDeleteTabs);
 
-  const checkboxesFor_ = (group, arr, isAllAllowed) => SETTINGS_TABS_.map((t) => {
-      const checked = group === "allowed" ? isAllAllowed || arr.includes(t.key.toLowerCase()) : arr.includes(t.key.toLowerCase());
-      return `<label class="perm-chip ${group}" title="${t.label}"><input type="checkbox" data-group="${group}" data-tab="${t.key}" ${checked ? "checked" : ""}><span class="perm-icon">${t.icon}</span><span class="perm-label">${t.label}</span></label>`;
-    }).join("");
+  const cell = (group, key, on) => `<td class="perm-cb"><input type="checkbox" data-group="${group}" data-tab="${key}" ${on ? "checked" : ""}></td>`;
+  const rows = SETTINGS_GROUPS_.map((g, gi) => g.subs.map((s, i) => {
+    const k = s.key.toLowerCase(), a = allowedSet.has(k), ne = noEditSet.has(k), nd = noDelSet.has(k);
+    return `<tr class="${i === 0 ? "perm-first" : ""}">` +
+      (i === 0 ? `<td class="perm-no" rowspan="${g.subs.length}">${gi + 1}</td><td class="perm-main" rowspan="${g.subs.length}">${g.icon} ${g.main}</td>` : "") +
+      `<td class="perm-sub">${s.label || "—"}</td>` +
+      cell("allowed", s.key, a) + cell("noedit", s.key, ne) + cell("nodelete", s.key, nd) + cell("full", s.key, a && !ne && !nd) + `</tr>`;
+  }).join("")).join("");
 
   return `
     <div class="user-card" data-id="${id}">
@@ -190,9 +232,11 @@ function renderUserCard_(u) {
         <label class="user-pwd-field"><span>✉️ Email (for password reset)</span><input type="email" class="email-input" value="${email}" placeholder="name@example.com"></label>
         <label class="user-pwd-field"><span>🔑 Password</span><input type="text" class="pwd-input" value="${pwd}" placeholder="••••••• (unchanged)"></label>
       </div>
-      <div class="perm-section"><div class="perm-section-title allowed-title">✅ Allowed Tabs</div><div class="perm-chip-row">${checkboxesFor_("allowed", allowedArr, isAllAllowed)}</div></div>
-      <div class="perm-section"><div class="perm-section-title noedit-title">✏️ No Edit Tabs</div><div class="perm-chip-row">${checkboxesFor_("noedit", noEditArr, false)}</div></div>
-      <div class="perm-section"><div class="perm-section-title nodelete-title">🗑️ No Delete Tabs</div><div class="perm-chip-row">${checkboxesFor_("nodelete", noDeleteArr, false)}</div></div>
+      <table class="perm-table">
+        <thead><tr><th>Tab No</th><th>Main Tab</th><th>Sub Tab</th><th>Allowed</th><th>No Edit</th><th>No Delete</th><th>Full Access</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p class="hint" style="margin:8px 2px 0;">Allowed = can open the tab · No Edit / No Delete = blocked from editing / deleting · Full Access = allowed, with no edit/delete restriction.</p>
     </div>`;
 }
 
@@ -217,6 +261,7 @@ async function saveUserChanges_() {
     const changes = pendingChanges_[id];
     const payload = { ID: original.ID ?? original.Id ?? original.id, Username: original.Username, Role: original.Role || "Staff", AllowedTabs: changes.AllowedTabs !== undefined ? changes.AllowedTabs : original.AllowedTabs || "", NoEditTabs: changes.NoEditTabs !== undefined ? changes.NoEditTabs : original.NoEditTabs || "", NoDeleteTabs: changes.NoDeleteTabs !== undefined ? changes.NoDeleteTabs : original.NoDeleteTabs || "" };
     if (changes.Password !== undefined && changes.Password !== "") payload.Password = changes.Password;
+    if (original.Department !== undefined) payload.Department = original.Department;   // keep the Department column
     if (changes.Email !== undefined) payload.Email = changes.Email; else if (original.Email !== undefined) payload.Email = original.Email;
 
     try { await Api.update("Users", payload, currentUser.username); ok++; }

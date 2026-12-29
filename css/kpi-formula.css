@@ -1,0 +1,20 @@
+/* "ƒx" button on the KPI cards and its pop-up window */
+.kpi-top-row .kpi-fx-btn{ margin-left:auto; margin-right:8px; flex:0 0 auto; width:28px; height:24px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--text); font:italic 700 13px Georgia, serif; line-height:1; cursor:pointer; }
+.kpi-top-row .kpi-fx-btn:hover{ background:#2563eb; border-color:#2563eb; color:#fff; }
+.kpi-top-row .kpi-fx-btn + .kpi-toggle{ margin-left:0; }
+#kpiFxBackdrop{ position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(10,20,45,.45); }
+.kpi-fx-window{ width:100%; max-width:420px; max-height:90vh; overflow-y:auto; background:var(--card); color:var(--text); border-radius:16px; padding:18px; box-shadow:0 18px 50px rgba(10,20,45,.3); }
+.kpi-fx-window small{ display:block; font-size:11px; color:var(--muted); }
+.kpi-fx-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
+.kpi-fx-head h3{ margin:2px 0 0; font-size:17px; }
+.kpi-fx-close{ flex:0 0 30px; height:30px; border:0; border-radius:50%; background:rgba(120,135,160,.15); color:var(--text); font-size:18px; cursor:pointer; }
+.kpi-fx-formula, .kpi-fx-calc{ border-radius:10px; padding:10px 12px; font-size:14px; }
+.kpi-fx-formula{ background:rgba(37,99,235,.1); font-weight:700; margin-bottom:6px; }
+.kpi-fx-part{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 2px; border-bottom:1px solid var(--line); font-size:13px; }
+.kpi-fx-part span{ font-size:18px; font-weight:800; white-space:nowrap; }
+.kpi-fx-calc{ background:rgba(16,185,129,.12); margin-top:10px; }
+.kpi-fx-calc b{ font-size:18px; }
+.kpi-fx-foot{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12.5px; }
+.kpi-fx-status{ padding:4px 12px; border-radius:999px; font-weight:800; font-size:11px; background:#e2e8f0; color:#64748b; }
+.kpi-fx-status.ok{ background:#d6f5ea; color:#0b6b4a; }
+.kpi-fx-status.bad{ background:#fde2e2; color:#a61b1b; }

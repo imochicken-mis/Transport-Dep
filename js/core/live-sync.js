@@ -39,8 +39,6 @@ async function liveSync_() {
       const tChanged = await liveFetchIfChanged_("TripInfo");
       if (bChanged || tChanged) {
         await fetchAndRenderBookings_();
-        const t = document.getElementById("selectedDateTitle")?.textContent || "";
-        if (t.startsWith("Bookings: ")) loadBookingsForDate(t.replace("Bookings: ", ""));
       }
     }
 
@@ -56,7 +54,8 @@ async function liveSync_() {
     }
 
     // 5) Dashboard (KPI cards / charts / expiring lists) — not while the Individual Analysis tab is open
-    if (view === "dashboard" && dashboardLoaded_ && document.getElementById("dash-vehicle-section")?.style.display !== "block") {
+    const onDash = view === "dashboard" && document.getElementById("dash-vehicle-section")?.style.display !== "block";
+    if ((view === "kpi" || onDash) && dashboardLoaded_) {
       let changed = false;
       for (const sh of ["Bookings", "TripInfo", "FuelLogs", "Vehicles", "Maintenance", "Lubricant", "Repair", "License", "Insurance"]) {
         if (cache[sh] && await liveFetchIfChanged_(sh)) changed = true;

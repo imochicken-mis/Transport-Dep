@@ -32,6 +32,7 @@ async function openForm(key, existing) {
 
   modalForm.innerHTML = mod.fields.filter((f) => !f.auto).map((f) => {
         if ((key === "jobcards" || key === "jobrequests") && f.key === "Assigned To" && !existing) return "";
+        if (key === "jobcards" && !existing && f.key === "Expected Return Date") return "";   // set when the job is started
         // New Job Request from Workshop Jobs: these two are filled in later (accept / complete), so they are not asked here
         if (key === "jobcards" && !existing && f.key === "Other Details") return "";
         // Remarks is filled when the job is completed (Final Remarks), so it is not asked when creating or editing a job
@@ -672,6 +673,7 @@ function renderDashboardDOM_() {
   initVehicleLookup_();
   loadExpiringPanels_();
   loadFleetTotalCostChart_();
+  loadFleetFuelChart_();
   renderKpiDashboard_();
 }
 
@@ -707,10 +709,10 @@ function injectKpiRequestCard_() {
   btn.addEventListener("mouseenter", () => { btn.style.background = "#1d4ed8"; btn.style.transform = "translateY(-1px)"; });
   btn.addEventListener("mouseleave", () => { btn.style.background = "#2563eb"; btn.style.transform = ""; });
 
-  // Both buttons sit in the tab row (KPI Analysis / Overall / Individual), right aligned.
-  // Admins also get "Manage KPIs" (create / retire / delete custom KPIs). They show only on the KPI Analysis tab (CSS).
-  const tabsRow = document.querySelector("#view-dashboard .dash-tabs");
-  if (!tabsRow) return;
+  // Both buttons sit at the right end of the "KPI Analysis Overview Dashboard" heading row.
+  // Admins also get "Manage KPIs" (create / retire / delete custom KPIs). The heading (and these) hides while one KPI is open.
+  const titleRow = header.querySelector(".kpi-title-row");
+  if (!titleRow) return;
   const stack = document.createElement("div");
   stack.id = "kpi-header-actions";
   btn.style.marginLeft = "0"; btn.style.alignSelf = "center";
@@ -722,7 +724,7 @@ function injectKpiRequestCard_() {
     stack.appendChild(mb);
   }
   stack.appendChild(btn);
-  tabsRow.appendChild(stack);
+  titleRow.appendChild(stack);
 }
 
 (function attachKpiRequestBtn_() {

@@ -112,7 +112,7 @@ function lineChartSvg_(values, color, svgId, showLabelBg, labelFontSize, counts,
   const yFor = (v) => padT + (h - padT - padB) * (1 - v / max);
   const xFor = (i) => padL + (stepX * i) + (stepX / 2);
   const points = values.map((v, i) => `${xFor(i)},${yFor(v)}`).join(" ");
-  const areaPoints = `${padL},${yFor(0)} ${points} ${w - padR},${yFor(0)}`;
+  const curve = monotoneCurve_(values.map((v, i) => ({ x: xFor(i), y: yFor(v) })));
 
   const yAxisTicks = generateYAxisTicks_(max, h, padT, padB, w, padL, padR);
   const yGridLines = yAxisTicks.map(t => t.gridLine).join("");
@@ -132,8 +132,8 @@ function lineChartSvg_(values, color, svgId, showLabelBg, labelFontSize, counts,
     <line class="chart-axis-line" x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" />
     ${yLabels}
     <defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:${chartColor};stop-opacity:0.65"/><stop offset="55%" style="stop-color:${chartColor};stop-opacity:0.25"/><stop offset="100%" style="stop-color:${chartColor};stop-opacity:0"/></linearGradient></defs>
-    <polygon class="line-chart-area" style="fill:url(#${gradId})" points="${areaPoints}"></polygon>
-    <polyline class="line-chart-path" points="${points}"></polyline>
+    <path class="line-chart-area" style="fill:url(#${gradId})" d="M ${padL},${yFor(0)} L ${curve.start}${curve.segs} L ${w - padR},${yFor(0)} Z"></path>
+    <path class="line-chart-path" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M ${curve.start}${curve.segs}"></path>
     ${dots}
     ${axisLabels}
   </svg>`;
@@ -323,3 +323,23 @@ function renderSingleCostLineChart_(rows, year, color, containerId, svgId, fontS
 }
 
 
+
+// Smooth curve through the points that never overshoots (monotone cubic / Fritsch–Carlson): no dips below zero between data points.
+function monotoneCurve_(pts) {
+  const n = pts.length; if (n < 2) return { start: n ? `${pts[0].x},${pts[0].y}` : "", segs: "" };
+  const dx = [], dy = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1].x - pts[i].x); dy.push((pts[i + 1].y - pts[i].y) / (pts[i + 1].x - pts[i].x || 1)); }
+  m[0] = dy[0]; m[n - 1] = dy[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = dy[i - 1] * dy[i] <= 0 ? 0 : (dy[i - 1] + dy[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (dy[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / dy[i], b = m[i + 1] / dy[i], s = a * a + b * b;
+    if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * dy[i]; m[i + 1] = t * b * dy[i]; }
+  }
+  let segs = "";
+  for (let i = 0; i < n - 1; i++) {
+    const c1x = pts[i].x + dx[i] / 3, c1y = pts[i].y + m[i] * dx[i] / 3, c2x = pts[i + 1].x - dx[i] / 3, c2y = pts[i + 1].y - m[i + 1] * dx[i] / 3;
+    segs += ` C ${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${pts[i + 1].x.toFixed(2)},${pts[i + 1].y.toFixed(2)}`;
+  }
+  return { start: `${pts[0].x},${pts[0].y}`, segs };
+}

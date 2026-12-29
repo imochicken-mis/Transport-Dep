@@ -93,6 +93,7 @@ async function loadDashboard() {
     initVehicleLookup_();
     loadExpiringPanels_();
     loadFleetTotalCostChart_();
+    loadFleetFuelChart_();
   } catch (err) {
     console.error("Dashboard Load Error:", err);
     if (gaugeRow) gaugeRow.innerHTML = `<div class="hint">❌ Couldn't load summary — ${err.message}</div>`;

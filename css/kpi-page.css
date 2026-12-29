@@ -1,0 +1,20 @@
+/* KPI Analysis page: pill tabs (Overall Dashboard, KPI 01 …) */
+.kpi-page-tabs{ flex-wrap:wrap; align-items:center; }
+.kpi-page-tab{ padding:10px 24px; border:2px solid var(--line); background:var(--card); color:var(--muted); border-radius:30px; font-size:15px; font-weight:700; cursor:pointer; white-space:nowrap; transition:all .2s ease; box-shadow:0 2px 6px rgba(0,0,0,.03); }
+.kpi-page-tab:hover:not(.active){ border-color:var(--steel); color:var(--steel); }
+.kpi-page-tab.active{ background:rgb(78,78,255); border-color:rgb(151,108,151); color:#fff; box-shadow:0 4px 12px rgba(46,82,102,.3); }
+.kpi-title-row #kpi-header-actions{ margin-left:auto; flex-wrap:wrap; display:flex; align-items:center; gap:10px; }
+.kpi-title-row #kpi-header-actions button{ padding:8px 16px; font-size:13px; font-weight:700; border-radius:999px; border:none; color:#fff; cursor:pointer; white-space:nowrap; }
+#view-kpi #kpiDetailContent > .kpi-new-header{ top:var(--kpi-tabs-h, 58px); }
+[data-theme="dark"] .kpi-page-tab{ background:var(--navy-2); }
+[data-theme="dark"] .kpi-page-tab.active{ background:var(--steel); color:var(--navy); }
+/* department switch: right end of the tab row */
+.kpi-page-tabs #kpiDeptBtns{ margin-left:auto; }
+/* narrower laptops: tighter buttons so both groups stay on one line */
+@media (min-width:701px) and (max-width:1365px){ .kpi-page-tab{ padding:10px 15px; } .kpi-page-tabs .kpi-dept-btn{ padding:8px 12px; } }
+/* phones: departments on their own line, KPI tabs wrap under them */
+@media (max-width:700px){
+  .dash-tabs.kpi-page-tabs{ flex-wrap:wrap; overflow-x:visible; }
+  .kpi-page-tabs #kpiDeptBtns{ order:-1; flex:0 0 100%; justify-content:center; margin-left:0; }
+  .kpi-page-tab{ flex:0 0 auto; padding:7px 12px; font-size:13px; }
+}

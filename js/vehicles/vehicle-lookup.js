@@ -65,9 +65,10 @@ async function loadVehicleLookup_(vehicleNo) {
     if (!vehicle) { resultsEl.innerHTML = `<p class="hint">No vehicle found with that number.</p>`; return; }
 
     const matches = (rows) => rows.filter((r) => String(r.VehicleID) === vehicleNo);
+    const mine = (dept, rows) => (deptShows_(dept) ? matches(rows) : []);
     const driverMatch = drivers.find((d) => String(d.AssignedVehicle) === vehicleNo);
-    const fuelRows = matches(fuel); const lubeRows = matches(lubricant); const serviceRows = matches(service);
-    const repairRows = matches(repair); const licenseRows = matches(license); const insuranceRows = matches(insurance);
+    const fuelRows = mine("Transport", fuel); const lubeRows = mine("Automobile", lubricant); const serviceRows = mine("Automobile", service);
+    const repairRows = mine("Automobile", repair); const licenseRows = mine("Transport", license); const insuranceRows = mine("Transport", insurance);
     const licenseRow = licenseRows.slice(-1)[0]; const insuranceRow = insuranceRows.slice(-1)[0]; const accidentRows = matches(accidents);
 
     currentVehicleLookup_ = { fuelRows, lubeRows, serviceRows, repairRows, licenseRows, insuranceRows, vehicleNo };
@@ -118,6 +119,7 @@ async function loadVehicleLookup_(vehicleNo) {
       <div class="panel"><div class="panel-head"><h2>Accident History (${accidentRows.length})</h2></div><div class="panel-body table-scroll">${miniTable_(accidentRows, ["AccidentDate", "AccidentType", "Severity", "DamageCost", "Status "])}</div></div>
     `;
 
+    hideOtherDeptBlocks_(resultsEl);
     renderMonthlyCostChart_(defaultYear);
     document.getElementById("costChartYear")?.addEventListener("change", (e) => { renderMonthlyCostChart_(Number(e.target.value)); });
     setupVehicleFuelFilters_(fuelRows);
@@ -140,3 +142,12 @@ function miniTable_(rows, columns) {
 }
 
 
+
+// Individual Analysis: remove the cards / panels that belong to the department not logged into
+function hideOtherDeptBlocks_(root) {
+  root.querySelectorAll(".info-card, .panel").forEach((box) => {
+    const title = (box.querySelector("h2, h3")?.textContent || "").trim();
+    if ((!deptShows_("Transport") && /^(Driver|License|Insurance|Fuel|Accident)/.test(title)) ||
+        (!deptShows_("Automobile") && /^(Lubricant|Service|Repair)/.test(title))) box.style.display = "none";
+  });
+}
