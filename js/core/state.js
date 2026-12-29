@@ -71,6 +71,7 @@ const MODULES = {
       { key: "UserPosition", label: "User Position", type: "text" },
       { key: "UserMobile", label: "User Mobile", type: "number" },
       { key: "UserMail", label: "User Mail", type: "text" },
+      { key: "Odometer", label: "Odometer (km)", type: "number" },
       { key: "Status", label: "Status", type: "select", options: ["Active", "In Service", "Inactive"] },
       { key: "Print", label: "View", type: "print", auto: true },
       { key: "Images", label: "Images", type: "images", auto: true },
@@ -319,6 +320,7 @@ const MODULES = {
     fields: [
       { key: "ID", label: "ID", auto: true },
       { key: "Vehicle No", label: "Vehicle No", type: "text", required: true },
+      { key: "Odometer", label: "Odometer (km)", type: "number" },
       { key: "Requested By", label: "Requested By", type: "text", required: true },
       { key: "Date", label: "Date", type: "date" },
       { key: "Inspection", label: "Inspection", type: "yesno" },
@@ -373,6 +375,7 @@ const MODULES = {
     fields: [
       { key: "ID", label: "ID", auto: true },
       { key: "Vehicle No", label: "Vehicle No", type: "text", required: true },
+      { key: "Odometer", label: "Odometer (km)", type: "number" },
       { key: "Requested By", label: "Requested By", type: "text", required: true },
       { key: "Date", label: "Date", type: "date" },
       { key: "Job Type", label: "Job Type", type: "select", options: ["Repair", "Service", "Inspection", "Other"] },

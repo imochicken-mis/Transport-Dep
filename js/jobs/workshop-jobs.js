@@ -452,6 +452,7 @@ function renderKanbanColumn_(title, type, items) {
           <div class="detail-row"><span>Req. date:</span> ${job["Date"] || ""}</div>
           ${job["Required By"] ? `<div class="detail-row"><span>Needed by:</span> <b>${String(job["Required By"]).split("T")[0]}</b></div>` : ""}
           ${job.Inspection ? `<div class="detail-row"><span>Inspection:</span> <b>${job.Inspection}</b></div>` : ""}
+          ${Number(job.Odometer) > 0 ? `<div class="detail-row"><span>Odometer:</span> ${Number(job.Odometer).toLocaleString()} km</div>` : ""}
           <div class="detail-row"><span>Job type:</span> ${job["Job Type"] || "Other"}</div>
           ${job.Type && (job["Job Type"] === "Repair" || job["Job Type"] === "Service") ? `<div class="detail-row"><span>${job["Job Type"] === "Service" ? "Service type" : "Repair area"}:</span> <b>${job.Type}</b></div>` : ""}
           <div class="detail-row"><span>Description:</span> ${job.Description || "No description"}</div>

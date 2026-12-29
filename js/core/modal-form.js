@@ -42,6 +42,11 @@ async function openForm(key, existing) {
         }
 
         const val = existing ? existing[f.key] ?? "" : "";
+        // Odometer: asked when a new job is added (it updates the vehicle), and editable in Vehicle Master
+        if (f.key === "Odometer" && ["jobcards", "jobrequests", "vehicles"].includes(key)) {
+          if (existing && key !== "vehicles") return "";
+          return `<label class="field"><span>${f.label}</span><input type="number" name="Odometer" min="1" step="1" inputmode="numeric" value="${val}" placeholder="Current meter reading">${key === "vehicles" ? "" : `<small class="field-hint odo-hint"></small>`}</label>`;
+        }
         if (f.type === "select") {
           return `<label class="field"><span>${f.label}</span><select name="${f.key}">${f.options.map((o) => `<option ${o === val ? "selected" : ""}>${o}</option>`).join("")}</select></label>`;
         }
@@ -195,6 +200,17 @@ async function openForm(key, existing) {
     }
   }
 
+  // New job: show the vehicle's last odometer reading under the Odometer box
+  if ((key === "jobcards" || key === "jobrequests") && !existing) {
+    const vInput = modalForm.querySelector('[name="Vehicle No"]'), hint = modalForm.querySelector(".odo-hint");
+    if (vInput && hint) {
+      const show = () => { const last = lastOdometerOf_(vInput.value); hint.textContent = last ? `Last reading: ${last.toLocaleString()} km` : ""; };
+      ["input", "change", "blur"].forEach((ev) => vInput.addEventListener(ev, show));
+      modalForm.querySelector('[name="Odometer"]').addEventListener("focus", show);
+      if (!cache.Vehicles) Api.list("Vehicles").then((rows) => { cache.Vehicles = rows; show(); }).catch(() => {});
+    }
+  }
+
   // ✅ හැදුවු Vehicle Input වලට Autocomplete එක Attach කරන්න
   modalForm.querySelectorAll('.vehicle-autocomplete-input').forEach(input => {
     attachVehicleAutocomplete_(input);
@@ -206,6 +222,14 @@ async function openForm(key, existing) {
   if (key === "bookings") {
     setupBookingAvailabilityLogic_(existing);
   }
+}
+
+// Highest odometer reading known for a vehicle: Vehicle Master, or the fuel records already loaded (0 = none)
+function lastOdometerOf_(vehicleNo) {
+  const norm = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const want = norm(vehicleNo); if (!want) return 0;
+  const vehicle = (cache.Vehicles || []).find((v) => norm(v["Vehicle No"]) === want);
+  return Math.max(0, Number(vehicle?.Odometer) || 0, ...(cache.FuelLogs || []).filter((r) => norm(r.VehicleID) === want).map((r) => Number(r.Odometer) || 0));
 }
 
 // ✅ Vehicle No Autocomplete Logic
@@ -517,6 +541,15 @@ modalForm?.addEventListener("submit", async (e) => {
   if (modalForm.dataset.defaultDept) data["Department"] = modalForm.dataset.defaultDept;
   if (activeModuleKey === "drivers" || activeModuleKey === "mechanics") { if (!data["Status"]) data["Status"] = "Active"; }
 
+  // new job: a reading lower than the last one is usually a typing mistake
+  const isNewJobForm = !modalForm.dataset.id && (activeModuleKey === "jobcards" || activeModuleKey === "jobrequests");
+  if (isNewJobForm && data["Odometer"]) {
+    const odo = Number(data["Odometer"]), last = lastOdometerOf_(data["Vehicle No"]);
+    const stop = !(odo > 0 && odo <= 5000000) ? (alert("Please check the odometer reading (km)."), true)
+      : odo < last && !confirm(`The odometer (${odo.toLocaleString()} km) is lower than the last reading (${last.toLocaleString()} km).\n\nPress OK only if it is correct.`);
+    if (stop) { submitBtn.disabled = false; submitBtn.textContent = originalText; return; }
+  }
+
   try {
     const isUpdate = !!modalForm.dataset.id;
     const username = (currentUser && currentUser.username) || "";
@@ -541,6 +574,14 @@ modalForm?.addEventListener("submit", async (e) => {
 
       const response = await Api.add(mod.sheet, data, username);
       data[mod.idField] = response.id;
+
+      if (isNewJobForm && data["Odometer"]) {
+        if (response.odometerSaved) {
+          const norm = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+          const vehicle = (cache.Vehicles || []).find((v) => norm(v["Vehicle No"]) === norm(data["Vehicle No"]));
+          if (vehicle) vehicle.Odometer = Number(data["Odometer"]);
+        } else alert("⚠️ The job is saved, but the vehicle's odometer was not updated.\n\nCheck the vehicle number, or ask the admin to update the Apps Script (Code.gs) and deploy a new version.");
+      }
 
       const tz = "Asia/Colombo";
       const now = new Date().toLocaleString("sv-SE", { timeZone: tz }).replace("T", " ").slice(0, 19);
